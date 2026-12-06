@@ -22,6 +22,19 @@
     "design:research-synthesis": "off",
     "design:user-research": "off",
     "design:ux-copy": "off",
-    "frontend-design:frontend-design": "off"
+    "frontend-design:frontend-design": "off",
+    "mindmap:mindmap-zh": "off",
+    "anthropic-skills:artifact-emulator": "off",
+    "anthropic-skills:built-in-browser": "off",
+    "anthropic-skills:chrome-browser": "off",
+    "anthropic-skills:computer-use": "off",
+    "anthropic-skills:deep-research": "off",
+    "anthropic-skills:docx": "off",
+    "anthropic-skills:google-workspace": "off",
+    "anthropic-skills:import-memory": "off",
+    "anthropic-skills:pdf": "off",
+    "anthropic-skills:pptx": "off",
+    "anthropic-skills:skill-creator": "off",
+    "anthropic-skills:xlsx": "off"
   }
 }
