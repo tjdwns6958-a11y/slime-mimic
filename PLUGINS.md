@@ -20,3 +20,4 @@
 ## 참고
 - ListPlugins(claude.ai 계정 활성 플러그인) 결과는 빈 목록
 - 세션 SessionStart 훅으로 superpowers 컨텍스트가 주입될 수 있음(스킬은 off)
+- 이 설정은 기획 단계 기준이다. 구현 단계에서는 개발 총괄이 필요한 스킬을 켜고 이 문서와 `.claude/settings.json`을 함께 고친다 (HANDOFF.md 9절).
