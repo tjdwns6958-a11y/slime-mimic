@@ -1,0 +1,27 @@
+{
+  "skillOverrides": {
+    "superpowers:brainstorming": "off",
+    "superpowers:diagnosing-superpowers": "off",
+    "superpowers:dispatching-parallel-agents": "off",
+    "superpowers:executing-plans": "off",
+    "superpowers:finishing-a-development-branch": "off",
+    "superpowers:receiving-code-review": "off",
+    "superpowers:requesting-code-review": "off",
+    "superpowers:subagent-driven-development": "off",
+    "superpowers:systematic-debugging": "off",
+    "superpowers:test-driven-development": "off",
+    "superpowers:using-git-worktrees": "off",
+    "superpowers:using-superpowers": "off",
+    "superpowers:verification-before-completion": "off",
+    "superpowers:writing-plans": "off",
+    "superpowers:writing-skills": "off",
+    "design:accessibility-review": "off",
+    "design:design-critique": "off",
+    "design:design-handoff": "off",
+    "design:design-system": "off",
+    "design:research-synthesis": "off",
+    "design:user-research": "off",
+    "design:ux-copy": "off",
+    "frontend-design:frontend-design": "off"
+  }
+}
