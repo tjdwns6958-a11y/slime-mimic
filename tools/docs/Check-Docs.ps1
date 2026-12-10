@@ -35,6 +35,7 @@ $linkCount = 0
 foreach ($f in $md) {
   $text = [IO.File]::ReadAllText($f.FullName, $utf8)
   foreach ($m in [regex]::Matches($text, '\]\(([^)\s]+?)(#[^)]*)?\)')) {
+    if ($m.Value.StartsWith('](#')) { continue }   # 같은 문서 안의 제목 링크는 건너뛴다
     $u = $m.Groups[1].Value
     if ($u -match '^(https?:|mailto:|obsidian:)') { continue }
     $linkCount++
