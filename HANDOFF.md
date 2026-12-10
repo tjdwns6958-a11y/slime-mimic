@@ -399,6 +399,7 @@ Unity(PC)에서 아래 순서로 한 단계씩 구현한다. 단계 내용과 �
 - **오픈소스 사용 [확정].** 구현 중에는 오픈소스를 활용해 개발한다. 구현이 모두 끝난 뒤 이미지를 오리지널로 교체하며, 교체 시점은 사용자가 따로 알려준다. 허용 라이선스와 규칙은 `docs/ASSET_POLICY.md`, 출처 기록은 `ASSETS.md`에 둔다. 에셋은 `tools/assets/Get-Asset.ps1`로 받아 검증하고 기록한다. 에셋을 넣는 PR은 `ASSETS.md` 변경을 포함해야 한다.
 - **PC 검증 기록 (2026-12-10).**
   - Unity Hub 4.0.3, 에디터 6000.6.11f1, Personal 라이선스: 배치 모드에서 프로젝트 생성, 컴파일, EditMode/PlayMode 테스트, 씬 스크린샷(Overlay UI 포함), Windows 64비트 빌드 모두 성공. 도구는 `tools/unity/`.
+  - 스크린샷은 Screen Space - Overlay UI(HUD)도 담는다 (시험: 좌상단 HP 막대 확인). 에디터 창은 Claude의 화면 제어로 읽고 조작할 수 있다: 씬 열기, Game 탭, Play 시작과 정지까지 확인. 클릭은 사용자 승인(전체 화면 제어)이 필요하고, 최초 1회 Unity Editor 약관 동의는 사용자가 직접 한다 (`tools/unity/README.md`).
   - 에디터가 열린 프로젝트는 배치 실행이 막히므로 `-UseCopy`로 복사본에서 돌린다. `-nographics`로는 렌더링이 안 되니 렌더링이 필요한 실행은 `-Graphics`(Execute) 또는 Screenshot 모드를 쓴다.
   - git 2.56과 GitHub CLI(`gh`)가 PC에 설치되고 로그인됨. 비공개 저장소 읽기·푸시·PR 조회/머지가 PC에서 된다. GitHub 연동(MCP)은 이 비공개 저장소에 권한이 없다.
   - PR 자동 GPT 리뷰: PR #16에서 코멘트 생성과 푸시 시 덮어쓰기까지 확인.
