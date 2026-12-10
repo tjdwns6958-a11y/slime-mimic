@@ -46,5 +46,17 @@
       "Edit(/.claude/skills/**)",
       "Edit(~/.claude/skills/**)"
     ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"[Console]::OutputEncoding=[Text.UTF8Encoding]::new(); & './tools/sync/Sync-Github.ps1' -Mode Status; exit 0\""
+          }
+        ]
+      }
+    ]
   }
 }
