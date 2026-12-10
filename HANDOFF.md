@@ -396,7 +396,13 @@ Unity(PC)에서 아래 순서로 한 단계씩 구현한다. 단계 내용과 �
 - **역할 분담.** PC 에이전트: Unity 에디터가 필요한 일(프로젝트 생성, 씬, 빌드, 실행 테스트). 클라우드 에이전트: 기획 문서, C# 코드, 리뷰, 오픈소스 조사처럼 에디터가 필요 없는 일. 클라우드 컨테이너에는 Unity 라이선스가 없어 에디터 작업이 막힌다(2026-12-10 테스트: 에디터 실행은 되나 라이선스 활성화 실패).
 - **충돌 방지.** 브랜치를 에이전트별로 나누고, 씬·프리팹·`.meta` 같은 Unity 에셋은 PC 에이전트만 수정한다. 클라우드는 `.cs`와 문서 위주로 작업한다.
 - **Unity 프로젝트 설정.** Asset Serialization은 Force Text, Version Control은 Visible Meta Files로 둔다. `.meta` 파일은 반드시 커밋한다. `Library/`, `Temp/`, `Logs/`, `UserSettings/` 등은 `.gitignore`로 제외했다.
-- **오픈소스 사용.** GitHub, NuGet, Unity 패키지 서버는 접근된다(2026-12-10 테스트). 쓰기 전에 라이선스를 확인하고, 출처와 라이선스를 PR에 적는다.
+- **오픈소스 사용 [확정].** 구현 중에는 오픈소스를 활용해 개발한다. 구현이 모두 끝난 뒤 이미지를 오리지널로 교체하며, 교체 시점은 사용자가 따로 알려준다. 허용 라이선스와 규칙은 `docs/ASSET_POLICY.md`, 출처 기록은 `ASSETS.md`에 둔다. 에셋은 `tools/assets/Get-Asset.ps1`로 받아 검증하고 기록한다. 에셋을 넣는 PR은 `ASSETS.md` 변경을 포함해야 한다.
+- **PC 검증 기록 (2026-12-10).**
+  - Unity Hub 4.0.3, 에디터 6000.6.11f1, Personal 라이선스: 배치 모드에서 프로젝트 생성, 컴파일, EditMode/PlayMode 테스트, 씬 스크린샷(Overlay UI 포함), Windows 64비트 빌드 모두 성공. 도구는 `tools/unity/`.
+  - 에디터가 열린 프로젝트는 배치 실행이 막히므로 `-UseCopy`로 복사본에서 돌린다. `-nographics`로는 렌더링이 안 되니 렌더링이 필요한 실행은 `-Graphics`(Execute) 또는 Screenshot 모드를 쓴다.
+  - git 2.56과 GitHub CLI(`gh`)가 PC에 설치되고 로그인됨. 비공개 저장소 읽기·푸시·PR 조회/머지가 PC에서 된다. GitHub 연동(MCP)은 이 비공개 저장소에 권한이 없다.
+  - PR 자동 GPT 리뷰: PR #16에서 코멘트 생성과 푸시 시 덮어쓰기까지 확인.
+  - 오픈소스 시험: Poly Haven CC0 텍스처(forest_floor 1k)를 받아 MD5 검증, Unity 임포트, 바닥 적용과 렌더링까지 확인(`ASSETS.md` 첫 기록). 접속 가능한 출처 목록은 `docs/ASSET_POLICY.md`.
 
 **구현은 단계별로 한다 [확정]**
 - **프로젝트를 한 번에 전부 구현하지 않는다.** 반드시 단계별로 구현한다. 각 단계가 끝나면 점검하고 PR로 기록한 뒤 다음 단계로 간다.

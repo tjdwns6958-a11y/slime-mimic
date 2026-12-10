@@ -2,6 +2,7 @@
 
 - 대화를 시작하면 가장 먼저 [PLUGINS.md](PLUGINS.md)를 기준으로 "켜져있는 플러그인"과 "꺼져있는 플러그인"을 나누어 보고한다.
 - 플러그인/스킬 상태를 바꾸면 `.claude/settings.json`(skillOverrides)과 PLUGINS.md를 함께 수정한다.
+- 오픈소스 에셋은 `tools/assets/Get-Asset.ps1`로 받아 `ASSETS.md`에 출처를 기록한다 (규칙은 `docs/ASSET_POLICY.md`). 파일 다운로드는 이름, 출처, 크기를 사용자에게 알리고 허락받은 뒤에 한다.
 - **이 게임의 구현은 Unity(PC)다. 모바일 환경이 아니고, 웹(Three.js 등)으로 만들지 않는다.** 기획·코드·도구를 정할 때 항상 이 전제를 따른다.
 - 사용자는 마지막에 실제 게임을 평가한다. 중간에 선택지를 묻지 않고, 개발 총괄이 AI·에이전트·스킬·플러그인 등 쓸 수 있는 수단을 자유롭게 활용해 개발한다 (자세한 방식은 HANDOFF.md 9절). 모든 변경은 PR로 기록하고 머지는 개발 총괄이 판단한다. 점검 규칙도 총괄이 스스로 만든다. 되돌리기 어려운 작업은 예외로 확인한다.
 - Unity 컴파일 검사·테스트·스크린샷·빌드는 `tools/unity/Invoke-Unity.ps1`로 실행한다 (사용법은 `tools/unity/README.md`). 코드를 고친 뒤에는 `-Mode Compile`로 오류가 없는지 확인한다.
