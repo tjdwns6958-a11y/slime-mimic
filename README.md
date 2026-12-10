@@ -2,10 +2,10 @@
 
 슬라임이 몬스터를 몰래 **모방**해 숲을 탐험하는 3D 쿼터뷰 게임입니다. 현재 개념 설계 단계이며 구현은 아직 시작하지 않았습니다.
 
-기획의 현재 상태는 [HANDOFF.md](HANDOFF.md)를 읽으세요.
+기획의 현재 상태는 [HANDOFF.md](HANDOFF.md)(색인)를 먼저 읽고, 필요한 절은 `docs/기획/`에서 골라 읽으세요.
 
 자동 PR 리뷰: [docs/REVIEW_PIPELINE.md](docs/REVIEW_PIPELINE.md)
 
 - 오픈소스 에셋: [ASSETS.md](ASSETS.md) (출처 기록), [docs/ASSET_POLICY.md](docs/ASSET_POLICY.md) (정책)
 - Unity 자동화 도구: [tools/unity/README.md](tools/unity/README.md)
-- 이 폴더는 **Obsidian 보관소**이자 원본이다. GitHub로 올리는 법은 HANDOFF.md 9절 "PC 원본 → GitHub 서브 동기화"
+- 이 폴더는 **Obsidian 보관소**이자 원본이다. GitHub로 올리는 법은 [저장소와 실행환경](docs/기획/09b-저장소와실행환경.md)의 "PC 원본 → GitHub 서브 동기화"
