@@ -1,5 +1,6 @@
 # 작업 규칙
 
+- **메인 저장소는 사용자 PC의 이 폴더(`C:\Users\sr\Desktop\slime`, Obsidian 보관소)이고, 서브 저장소는 GitHub다.** 원본은 항상 PC에 있다. PR을 머지해도 PC 파일은 자동으로 바뀌지 않으므로 `tools/sync/Sync-Github.ps1`의 `-Mode Pull`로 맞추고, PC에서 고친 내용은 `-Mode Push`로 올린다 ([저장소와 실행환경](docs/기획/09b-저장소와실행환경.md)).
 - 대화를 시작하면 가장 먼저 [PLUGINS.md](PLUGINS.md)를 기준으로 "켜져있는 플러그인"과 "꺼져있는 플러그인"을 나누어 보고한다.
 - 플러그인/스킬 상태를 바꾸면 `.claude/settings.json`(skillOverrides)과 PLUGINS.md를 함께 수정한다.
 - 새 스킬이 필요하면 [스킬 확보 규칙](docs/기획/09a-작업방식.md)을 따른다. 기존 스킬을 먼저 확인하고, 허용 출처(연결된 마켓플레이스, Anthropic 공식, 라이선스가 있는 GitHub 저장소)에서만 받으며, 켜기 전에 SKILL.md와 스크립트를 전부 읽고, 출처와 점검 결과를 PLUGINS.md에 기록해 PR로 올린다. 허용 출처 밖은 사용자에게 알리고 허락받는다.

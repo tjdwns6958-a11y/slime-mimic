@@ -8,4 +8,4 @@
 
 - 오픈소스 에셋: [ASSETS.md](ASSETS.md) (출처 기록), [docs/ASSET_POLICY.md](docs/ASSET_POLICY.md) (정책)
 - Unity 자동화 도구: [tools/unity/README.md](tools/unity/README.md)
-- 이 폴더는 **Obsidian 보관소**이자 원본이다. GitHub로 올리는 법은 [저장소와 실행환경](docs/기획/09b-저장소와실행환경.md)의 "PC 원본 → GitHub 서브 동기화"
+- 이 폴더(PC)가 **메인 저장소**이자 **Obsidian 보관소**이고, **GitHub는 서브 저장소**다. PR을 머지해도 PC 파일은 자동으로 바뀌지 않으며, 동기화(Push/Pull)로 맞춘다. 방법은 [저장소와 실행환경](docs/기획/09b-저장소와실행환경.md)의 "PC 원본 → GitHub 서브 동기화"
