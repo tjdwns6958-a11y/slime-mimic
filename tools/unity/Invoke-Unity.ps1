@@ -29,6 +29,8 @@ param(
   [int]$Width = 1280,
   [int]$Height = 720,
   [string]$LogDir,
+  [string[]]$ExtraArgs,        # Unity에 그대로 넘길 추가 인자 (예: -captureOut 경로)
+  [switch]$Graphics,           # Mode=Execute 에서도 그래픽을 켠다 (렌더링이 필요한 메서드용, -nographics 생략)
   [switch]$UseCopy,             # 에디터가 열려 있어도 복사본에서 실행
   [int]$TimeoutMinutes = 30
 )
@@ -95,10 +97,12 @@ switch ($Mode) {
   }
   'Execute' {
     if (-not $Method) { throw '-Method 가 필요합니다.' }
-    $args += @('-nographics', '-executeMethod', $Method, '-quit')
+    if (-not $Graphics) { $args += '-nographics' }
+    $args += @('-executeMethod', $Method, '-quit')
   }
 }
 
+if ($ExtraArgs) { $args += $ExtraArgs }
 $proc = Start-Process -FilePath $unity -ArgumentList $args -PassThru
 if (-not $proc.WaitForExit($TimeoutMinutes * 60 * 1000)) {
   Stop-Process -Id $proc.Id -Force
@@ -108,7 +112,7 @@ $code = $proc.ExitCode
 
 Write-Host "종료 코드: $code"
 Write-Host "로그: $log"
-$errs = Select-String -Path $log -Pattern 'error CS\d+|Scripting.*error|Compilation failed|No valid Unity Editor license|Exception:' -ErrorAction SilentlyContinue | Select-Object -First 15
+$errs = Select-String -Path $log -Pattern 'error CS\d+|Scripting.*error|Compilation failed|No valid Unity Editor license|Failed to resolve packages|Exception:' -ErrorAction SilentlyContinue | Select-Object -First 15
 if ($errs) { Write-Host '--- 오류 ---'; $errs | ForEach-Object { Write-Host $_.Line } }
 
 if ($Mode -eq 'Test' -and (Test-Path $results)) {
