@@ -83,8 +83,19 @@ def main():
         review = res["choices"][0]["message"]["content"]
     except urllib.error.HTTPError as e:
         # 상세 응답은 로그에만 남기고 코멘트에는 상태 코드만 적는다(키·내부 정보 노출 방지)
-        print(e.read().decode(errors="replace"), file=sys.stderr)
-        upsert_comment(f"{MARKER}\n⚠️ GPT 리뷰 호출 실패 (HTTP {e.code}, 모델 `{model}`). Actions 로그를 확인하세요.")
+        raw = e.read().decode(errors="replace")
+        print(raw, file=sys.stderr)
+        try:  # 원인 구분용 코드·타입만 노출한다(메시지에는 키 일부가 들어갈 수 있어 제외)
+            err = json.loads(raw).get("error", {})
+            detail = f" / code=`{err.get('code')}` type=`{err.get('type')}`"
+        except (ValueError, AttributeError):
+            detail = ""
+        hint = {"insufficient_quota": " → OpenAI 결제 크레딧을 충전하세요.",
+                "rate_limit_exceeded": " → 잠시 뒤 다시 실행하세요.",
+                "invalid_api_key": " → OPENAI_API_KEY 시크릿을 확인하세요.",
+                "model_not_found": " → OPENAI_MODEL 변수의 모델명을 확인하세요."}.get(
+            err.get("code") if detail else None, "")
+        upsert_comment(f"{MARKER}\n⚠️ GPT 리뷰 호출 실패 (HTTP {e.code}, 모델 `{model}`{detail}).{hint} 상세는 Actions 로그를 확인하세요.")
         return 1
 
     note = "\n\n> ⚠️ diff가 커서 앞부분만 리뷰했습니다." if truncated else ""
