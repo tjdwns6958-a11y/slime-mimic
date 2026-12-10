@@ -1,4 +1,8 @@
-* text=auto
+# 텍스트 파일의 줄바꿈은 LF로 통일한다.
+# Obsidian(LF로 저장)과 Windows 도구(CRLF)를 섞어 써도 줄바꿈만 바뀐 가짜 변경이 생기지 않게 한다.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
 
 # Unity YAML 에셋은 텍스트로 (Asset Serialization = Force Text 필요)
 *.unity   merge=unityyamlmerge eol=lf
