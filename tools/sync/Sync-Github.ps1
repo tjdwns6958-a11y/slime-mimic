@@ -56,6 +56,9 @@ switch ($Mode) {
     Show-State
     if ($branch -ne 'main') { throw "main 브랜치에서 실행하세요 (현재: $branch)." }
     if ($behind -gt 0) { throw "원격이 앞서 있습니다 (뒤처짐 $behind). 먼저 -Mode Pull 로 맞추세요." }
+    # 올리기 전에 문서 구조(링크, 색인, 제목)를 점검한다. 오류가 있으면 중단.
+    $chk = Join-Path $PSScriptRoot '..\docs\Check-Docs.ps1'
+    if (Test-Path $chk) { & $chk -Root $RepoPath; if ($LASTEXITCODE -ne 0) { throw '문서 점검에서 오류가 났습니다. 위 내용을 고친 뒤 다시 실행하세요.' } }
     if ($dirty.Count -gt 0) {
       if (-not $Message) { throw '-Message (커밋 메시지)가 필요합니다.' }
       GitOk add -A | Out-Null
