@@ -1,4 +1,4 @@
-# 플러그인 상태 기록 (2026-12-06)
+# 플러그인 상태 기록 (2026-12-06, 구현용 스킬 절 추가 2026-12-11)
 
 보고 규칙: 대화 시작 시 "켜져있는 플러그인"과 "꺼져있는 플러그인"을 나누어 먼저 보고한다.
 (끄기는 플러그인 단위가 아니라 .claude/settings.json 의 skillOverrides 로 스킬 단위 처리. PR #2)
@@ -12,6 +12,7 @@
 - anthropic-skills: docs
 
 ## 꺼져있음
+> 이 목록은 기획 단계 기준이다. **구현 단계에서 쓰기로 한 스킬은 아래 "구현용 스킬" 절이 우선**하고, 대화 시작 보고에서는 그 스킬들을 "켜져있음(구현)"으로 나누어 보고한다. (설정의 `"off"`는 어차피 막지 못한다.)
 - superpowers (전체 15개): brainstorming, diagnosing-superpowers, dispatching-parallel-agents, executing-plans, finishing-a-development-branch, receiving-code-review, requesting-code-review, subagent-driven-development, systematic-debugging, test-driven-development, using-git-worktrees, using-superpowers, verification-before-completion, writing-plans, writing-skills
 - design (전체 7개): accessibility-review, design-critique, design-handoff, design-system, research-synthesis, user-research, ux-copy
 - frontend-design: frontend-design
@@ -24,7 +25,7 @@
 | 스킬 | 판단 | 이유 | 점검 범위 |
 |---|---|---|---|
 | verification-before-completion | 쓴다 | 완료를 말하기 전에 명령을 실행해 확인하라는 내용으로 [9a 품질 확인](docs/기획/09a-작업방식.md)과 같은 방향 | 앞부분 40줄 |
-| requesting-code-review | 조건부 | PR 자동 GPT 리뷰와 겹친다. 큰 단계가 끝날 때만. 예시가 `docs/superpowers/plans/`를 가리키지만 우리는 만들지 않는다 | 키워드 검색 |
+| requesting-code-review | 조건부 | PR 자동 GPT 리뷰와 겹친다. 큰 단계(2, 4, 6단계)가 끝날 때만 ([9d](docs/기획/09d-스킬운용.md) 배정과 같다). 예시가 `docs/superpowers/plans/`를 가리키지만 우리는 만들지 않는다 | 키워드 검색 |
 | writing-plans | 조건부 | 계획을 `docs/superpowers/plans/`에 저장하라고 한다. 보관소에 별도 파일이 생겨 9a의 "별도 결정·이력 파일을 만들지 않는다"와 충돌하므로 저장하지 않고 대화나 PR 본문에 둔다 | 키워드 검색 |
 | test-driven-development, systematic-debugging, receiving-code-review, executing-plans, subagent-driven-development, dispatching-parallel-agents | 후보 (미점검, [9d](docs/기획/09d-스킬운용.md)에서 단계에 배정. 처음 쓰기 전에 본문을 읽고 판단을 확정) | 구현 단계에서 쓸 만하지만 충돌 여부를 아직 읽지 않았다 | 내려받기만 함 |
 | brainstorming | 쓰지 않는다 | 사용자에게 질문을 이어 가고 설계 문서를 `docs/superpowers/specs/`에 커밋하라고 한다. "선택지를 묻지 않는다"와 충돌 | 키워드 검색 |
@@ -41,9 +42,9 @@
 
 | 스킬 | 상태 | 점검 범위 |
 |---|---|---|
-| unity:using-unity (색인) | 쓴다 | 본문 전체 |
-| unity:new-unity-project, unity-package-management, initialize-ai-navigation, fix-3d-physics-collisions, ui, ui-uitk, ui-ugui, localize-unity-project, optimize-text-mesh-pro, craft-game-floors, urp-postprocessing, audio-setup-mixers, optimize-audio, generate-editor-search-query | 쓴다 (9d의 단계에서) | 본문 안 읽음. 처음 쓰기 전에 읽고 이 표를 고친다 |
-| unity:unity-cli, unity-pipeline | 쓰지 않는다 | `unity-cli`가 `curl ... | sh`, `irm ... | iex` 설치를 안내해 [SKILL_POLICY](docs/SKILL_POLICY.md)의 쓰지 않는 것에 걸림. 컴파일 등은 `tools/unity/Invoke-Unity.ps1` |
+| unity:using-unity (색인) | 읽기만 (사용자 확인 불필요) | 본문 전체 |
+| unity:new-unity-project, unity-package-management, initialize-ai-navigation, fix-3d-physics-collisions, ui, ui-uitk, ui-ugui, localize-unity-project, optimize-text-mesh-pro, craft-game-floors, urp-postprocessing, audio-setup-mixers, optimize-audio, generate-editor-search-query | 사용자 확인 후 쓴다 (9d의 단계에서) | 본문 안 읽음. 처음 쓰기 전에 읽고 이 표를 고친다 |
+| unity:unity-cli, unity-pipeline | 쓰지 않는다 | `unity-cli`가 `curl`과 `irm`으로 내려받아 바로 실행하는 설치(파이프로 sh, iex에 넘김)를 안내해 [SKILL_POLICY](docs/SKILL_POLICY.md)의 쓰지 않는 것에 걸림. 컴파일 등은 `tools/unity/Invoke-Unity.ps1` |
 | unity:build-gtk | 쓰지 않는다 | 상태 머신 빌더는 에디터 6000.7 이상 필요, 이 PC는 6000.6.11f1 (`build-gtk` 앞부분 읽음) |
 | unity: 2D, XR, 멀티플레이, 결제, 광고, 웹, BIRP 이전, 셰이더 노드 등 나머지 | 쓰지 않는다 | 범위 밖. 목록은 9d |
 | superpowers: test-driven-development, systematic-debugging, verification-before-completion, requesting-code-review, dispatching-parallel-agents | 쓴다 (9d의 단계에서). 처음 쓸 때 본문 점검 | 위 "스킬 사용 기준" 표 참고 |
