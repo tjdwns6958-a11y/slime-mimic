@@ -7,6 +7,7 @@
 자동 PR 리뷰: [docs/REVIEW_PIPELINE.md](docs/REVIEW_PIPELINE.md)
 
 - 오픈소스 에셋: [ASSETS.md](ASSETS.md) (출처 기록), [docs/ASSET_POLICY.md](docs/ASSET_POLICY.md) (정책)
+- 옵시디언 도구: [docs/기획/09c-옵시디언도구.md](docs/기획/09c-옵시디언도구.md)
 - 스킬 출처 정책: [docs/SKILL_POLICY.md](docs/SKILL_POLICY.md)
 - Unity 자동화 도구: [tools/unity/README.md](tools/unity/README.md)
 - 이 폴더(PC)가 **메인 저장소**이자 **Obsidian 보관소**이고, **GitHub는 서브 저장소**다. PR을 머지해도 PC 파일은 자동으로 바뀌지 않으며, 동기화(Push/Pull)로 맞춘다. 방법은 [저장소와 실행환경](docs/기획/09b-저장소와실행환경.md)의 "PC 원본 → GitHub 서브 동기화"
