@@ -36,3 +36,10 @@ Thumbs.db
 
 # Claude Code 로컬 설정
 .claude/settings.local.json
+
+# Obsidian (창 배치와 캐시는 PC마다 다르다. 설정 app.json 은 올린다)
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/cache
+.obsidian/graph.json
+.trash/

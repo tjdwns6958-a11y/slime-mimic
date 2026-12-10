@@ -1,0 +1,16 @@
+{
+  "useMarkdownLinks": true,
+  "newLinkFormat": "relative",
+  "alwaysUpdateLinks": true,
+  "userIgnoreFilters": [
+    "Library/",
+    "Temp/",
+    "Obj/",
+    "Build/",
+    "Builds/",
+    "Logs/",
+    "UserSettings/",
+    "MemoryCaptures/",
+    "Recordings/"
+  ]
+}

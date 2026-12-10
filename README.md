@@ -5,3 +5,7 @@
 기획의 현재 상태는 [HANDOFF.md](HANDOFF.md)를 읽으세요.
 
 자동 PR 리뷰: [docs/REVIEW_PIPELINE.md](docs/REVIEW_PIPELINE.md)
+
+- 오픈소스 에셋: [ASSETS.md](ASSETS.md) (출처 기록), [docs/ASSET_POLICY.md](docs/ASSET_POLICY.md) (정책)
+- Unity 자동화 도구: [tools/unity/README.md](tools/unity/README.md)
+- 이 폴더는 **Obsidian 보관소**이자 원본이다. GitHub로 올리는 법은 HANDOFF.md 9절 "PC 원본 → GitHub 서브 동기화"
