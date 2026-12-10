@@ -392,6 +392,8 @@ Unity(PC)에서 아래 순서로 한 단계씩 구현한다. 단계 내용과 �
 **저장소와 실행 환경 [확정]**
 - **원본은 사용자 PC에 둔다.** Unity 프로젝트와 이 저장소의 로컬 클론은 PC에 있고, Unity Hub와 Unity 6.6(라이선스 로그인 포함)도 PC에 설치돼 있다. 에디터 실행, 씬 작업, 테스트, 빌드는 PC에서 Claude Code를 실행해 한다.
 - **GitHub(`tjdwns6958-a11y/slime-mimic`)는 서브(원격) 저장소다.** PC에서 브랜치를 만들어 작업하고 `git push`로 올려 백업하고 공유한다. 큰 에셋은 Git LFS(`.gitattributes`)로 올린다. LFS 무료 한도가 작으니 용량을 확인한다.
+- **Obsidian 보관소 [확정].** PC의 로컬 저장소 폴더(`C:\Users\sr\Desktop\slime`) 자체가 Obsidian 보관소(vault)다. 기획 문서(HANDOFF.md 등)는 Obsidian에서 보고 고치고, 그 파일이 곧 원본이다. 링크는 마크다운 상대 링크로 통일했고(`.obsidian/app.json`), Unity가 만드는 `Library/`, `Temp/` 등은 Obsidian에서 제외한다. 창 배치와 캐시는 `.gitignore`로 올리지 않는다.
+- **PC 원본 → GitHub 서브 동기화.** `tools/sync/Sync-Github.ps1`로 한다. `-Mode Status`(상태), `-Mode Push`(변경을 `pc/sync-날짜시각` 브랜치로 올리고 PR 생성. 로컬 파일은 그대로라 Obsidian이 열려 있어도 안전), `-Mode Pull`(머지 뒤 로컬 main을 원격과 맞춤, fast-forward 만). main에 직접 푸시하지 않는다. 동기화 PR은 `gh pr merge <번호> --merge --delete-branch`로 머지한다 (squash 는 로컬 이력과 갈라져 Pull 이 막힌다).
 - **에이전트 간 상호작용은 GitHub로 한다.** 클라우드 에이전트와 PC 에이전트는 서로의 파일을 직접 보지 못하므로, 브랜치와 PR(변경 기록), PR/이슈 코멘트(리뷰, 질문, 결과 보고), 이 문서(세션 인계)로 주고받는다.
 - **역할 분담.** PC 에이전트: Unity 에디터가 필요한 일(프로젝트 생성, 씬, 빌드, 실행 테스트). 클라우드 에이전트: 기획 문서, C# 코드, 리뷰, 오픈소스 조사처럼 에디터가 필요 없는 일. 클라우드 컨테이너에는 Unity 라이선스가 없어 에디터 작업이 막힌다(2026-12-10 테스트: 에디터 실행은 되나 라이선스 활성화 실패).
 - **충돌 방지.** 브랜치를 에이전트별로 나누고, 씬·프리팹·`.meta` 같은 Unity 에셋은 PC 에이전트만 수정한다. 클라우드는 `.cs`와 문서 위주로 작업한다.
