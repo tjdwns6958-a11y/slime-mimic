@@ -52,7 +52,7 @@
 | anthropic-skills: deep-research, skill-creator | 쓴다 (조사와 프로젝트 스킬 제작) | 본문 안 읽음 |
 | frontend-design | 쓰지 않는다 | 웹 UI용. 이 게임은 Unity PC |
 
-**Unity 공식 플러그인** (`unity:*`): 버전 0.1.10-beta, 저장소 `Unity-Technologies/unity-agent-plugin`, 라이선스 Unity Companion License (SKILL_POLICY 허용 목록 밖이나 사용자가 설치함). 플러그인 폴더에 `hooks/`가 없고 `scripts/`는 메타데이터 JSON과 tsconfig뿐이며 실행 파일이 없음을 확인했다. 스킬 본문은 위 표의 "점검 범위"만큼만 읽었다. 이 플러그인의 스킬은 `unity:using-unity` 하나만 목록에 나오고, 나머지 35개는 그 색인이 가리키는 파일이다.
+**정책 예외 후보: Unity 공식 플러그인** (`unity:*`): 버전 0.1.10-beta, 저장소 `Unity-Technologies/unity-agent-plugin`, 라이선스 Unity Companion License (SKILL_POLICY 허용 목록 밖). 설치한 사람과 승인 경위는 확인하지 못했고(폴더 날짜 2026-12-10 17:48), 사용자 확인 전에는 색인 읽기만 하고 구현에는 쓰지 않는다. 플러그인 폴더에 `hooks/`가 없고 `scripts/`는 메타데이터 JSON과 tsconfig뿐이며 실행 파일이 없음을 확인했다. 스킬 본문은 위 표의 "점검 범위"만큼만 읽었다. 이 플러그인의 스킬은 `unity:using-unity` 하나만 목록에 나오고, 나머지 35개는 그 색인이 가리키는 파일이다.
 
 ## 참고
 - ListPlugins(claude.ai 계정 활성 플러그인) 결과는 빈 목록
