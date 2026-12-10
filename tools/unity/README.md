@@ -38,6 +38,13 @@ EditMode / PlayMode 테스트용 `.asmdef`는 `UnityEngine.TestRunner`, `UnityEd
 - `-UseCopy`는 임시 폴더에 프로젝트를 복사하므로 디스크 여유가 필요하다 (`Library` 제외).
 
 ## 알려진 한계
-- 에디터 창을 띄워 눈으로 확인하는 것은 못 한다. 대신 `Screenshot` 모드로 렌더링 결과를 PNG로 본다.
 - 스크린샷은 **카메라 렌더링**이다. 에디터 창의 패널(Inspector 등)은 담기지 않는다.
+
+## 에디터 창을 직접 볼 때 (화면 제어)
+에디터 창이 필요한 확인(플레이 모드 보기, 패널 확인)은 Claude의 화면 제어(computer-use)로 한다. 2026-12-10에 시험했다.
+- 처음 한 번 **Unity Editor Software Terms 약관 동의**가 필요하다. 사용자가 직접 동의해야 한다 (Claude가 대신하지 않는다). 동의 직후 에디터가 한 번 종료될 수 있어 다시 실행한다.
+- 창 내용을 읽는 것은 백그라운드로 된다 (사용자가 다른 앱을 써도 됨).
+- 씬 열기, 플레이 버튼 같은 **클릭은 Unity가 실제 마우스 입력만 받아서 전체 화면 제어(request_full_control)가 필요하다.** 사용자의 승인을 받고, 끝나면 바로 돌려준다.
+- 시험 결과: 프로젝트 패널에서 씬을 열고, Game 탭에서 Play를 눌러 HUD(HP 막대), 큐브, 바닥이 그려지는 것을 확인하고, Play를 멈췄다.
+- 에디터 창이 열려 있는 동안의 배치 실행은 위의 `-UseCopy`로 한다 (실제 창으로 시험: 옵션 없이는 거부, `-UseCopy`는 EditMode 테스트 2개 통과).
 - Unity 라이선스(Hub 로그인)가 풀리면 모든 모드가 `No valid Unity Editor license` 로 실패한다. Hub에서 다시 로그인한다.
