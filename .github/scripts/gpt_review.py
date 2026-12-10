@@ -50,8 +50,13 @@ def main():
                        "Settings → Secrets and variables → Actions에서 등록하세요.")
         return 0
 
-    diff = subprocess.run(["git", "diff", f"{env['BASE_SHA']}...{env['HEAD_SHA']}", "--", ".", *SKIP_PATHS],
-                          capture_output=True, text=True, check=True).stdout
+    try:
+        diff = subprocess.run(["git", "diff", f"{env['BASE_SHA']}...{env['HEAD_SHA']}", "--", ".", *SKIP_PATHS],
+                              capture_output=True, text=True, check=True).stdout
+    except subprocess.CalledProcessError as e:
+        print(e.stderr, file=sys.stderr)
+        upsert_comment(f"{MARKER}\n⚠️ diff를 만들지 못해 리뷰를 건너뛰었습니다 (git 종료 코드 {e.returncode}). Actions 로그를 확인하세요.")
+        return 1
     if not diff.strip():
         upsert_comment(f"{MARKER}\n리뷰할 텍스트 변경이 없습니다.")
         return 0
@@ -91,6 +96,7 @@ def main():
         except (ValueError, AttributeError):
             detail = ""
         hint = {"insufficient_quota": " → OpenAI 결제 크레딧을 충전하세요.",
+                "credit_balance_exhausted": " → OpenAI 결제 크레딧을 충전하세요.",
                 "rate_limit_exceeded": " → 잠시 뒤 다시 실행하세요.",
                 "invalid_api_key": " → OPENAI_API_KEY 시크릿을 확인하세요.",
                 "model_not_found": " → OPENAI_MODEL 변수의 모델명을 확인하세요."}.get(
