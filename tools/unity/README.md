@@ -28,6 +28,11 @@ PC의 Unity 에디터를 **배치 모드**로 실행해서 컴파일 검사, 테
 ## 테스트 준비
 EditMode / PlayMode 테스트용 `.asmdef`는 `UnityEngine.TestRunner`, `UnityEditor.TestRunner`, `nunit.framework.dll`을 참조하고 `UNITY_INCLUDE_TESTS` 조건을 둔다 (시험한 구성).
 
+## 실제 프로젝트에 적용할 때 주의
+- 에디터 버전은 프로젝트의 `ProjectVersion.txt` 기준이다. 해당 버전이 이 PC에 없으면 중단하니, Hub에서 같은 버전을 설치한다.
+- `-ProjectPath`는 `Assets/`와 `ProjectSettings/`가 있는 폴더다. 경로에 공백이 있어도 되지만, 너무 긴 경로는 Windows 경로 길이 제한에 걸릴 수 있다.
+- `-UseCopy`는 임시 폴더에 프로젝트를 복사하므로 디스크 여유가 필요하다 (`Library` 제외).
+
 ## 알려진 한계
 - 에디터 창을 띄워 눈으로 확인하는 것은 못 한다. 대신 `Screenshot` 모드로 렌더링 결과를 PNG로 본다.
 - 스크린샷은 게임 뷰 UI(캔버스)가 아니라 **카메라 렌더링**이다. Screen Space - Overlay UI는 담기지 않는다.

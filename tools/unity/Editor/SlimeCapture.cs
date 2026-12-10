@@ -13,12 +13,17 @@ public static class SlimeCapture
         try
         {
             string outPath = Arg("-captureOut") ?? "capture.png";
-            int w = int.Parse(Arg("-captureWidth") ?? "1280");
-            int h = int.Parse(Arg("-captureHeight") ?? "720");
+            if (!int.TryParse(Arg("-captureWidth") ?? "1280", out int w) || w <= 0 ||
+                !int.TryParse(Arg("-captureHeight") ?? "720", out int h) || h <= 0)
+                throw new ArgumentException("-captureWidth / -captureHeight 는 양의 정수여야 합니다.");
             string scene = Arg("-captureScene");
 
             if (!string.IsNullOrEmpty(scene))
+            {
+                if (!File.Exists(scene))
+                    throw new FileNotFoundException("씬 파일이 없습니다 (프로젝트 기준 경로): " + scene);
                 EditorSceneManager.OpenScene(scene, OpenSceneMode.Single);
+            }
 
             var cam = Camera.main ?? UnityEngine.Object.FindFirstObjectByType<Camera>();
             if (cam == null)
