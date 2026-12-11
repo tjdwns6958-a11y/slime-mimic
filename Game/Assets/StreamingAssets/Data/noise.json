@@ -1,0 +1,9 @@
+{
+  "note": "소음 등급별 의심도 요인(초당) 과 소음 규칙 (02-핵심규칙.md 2-4).",
+  "none": 0,
+  "small": 3,
+  "medium": 6,
+  "large": 10,
+  "radius": 6,
+  "instantMinSeconds": 1
+}

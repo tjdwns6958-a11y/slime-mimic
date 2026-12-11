@@ -60,6 +60,9 @@ switch ($Mode) {
     # 올리기 전에 문서 구조(링크, 색인, 제목)를 점검한다. 오류가 있으면 중단.
     $chk = Join-Path $PSScriptRoot '..\docs\Check-Docs.ps1'
     if (Test-Path $chk) { & $chk -Root $RepoPath; if ($LASTEXITCODE -ne 0) { throw '문서 점검에서 오류가 났습니다. 위 내용을 고친 뒤 다시 실행하세요.' } }
+    # 수치 데이터 파일(Game/Assets/StreamingAssets/Data)이 있으면 항상 검증한다 (-SkipUnity와 별개). 없으면 건너뛴다.
+    $dataChk = Join-Path $PSScriptRoot '..\data\Check-Data.ps1'
+    if (Test-Path $dataChk) { & powershell -NoProfile -ExecutionPolicy Bypass -File $dataChk -Root $RepoPath; if ($LASTEXITCODE -ne 0) { throw '수치 데이터 검증에서 오류가 났습니다. 위 내용을 고친 뒤 다시 실행하세요.' } }
     # Unity 프로젝트(Game/)가 있으면 컴파일과 테스트 관문을 통과해야 올린다. 없으면 건너뛴다. -SkipUnity 로 생략 가능.
     $gate = Join-Path $PSScriptRoot '..\unity\Run-UnityGate.ps1'
     if (-not $SkipUnity -and (Test-Path $gate)) { & $gate -RepoPath $RepoPath; if ($LASTEXITCODE -ne 0) { throw 'Unity 컴파일/테스트 관문에서 실패했습니다. 위 내용을 고친 뒤 다시 실행하세요.' } }

@@ -1,0 +1,126 @@
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Slime.Tests
+{
+    public class DataTests
+    {
+        [Test]
+        public void Six_data_files_load_and_have_prototype_species()
+        {
+            var d = GameData.Load(TestData.DataDir);
+            Assert.IsNotNull(d.Reactions);
+            Assert.IsNotNull(d.Multipliers);
+            Assert.IsNotNull(d.Noise);
+            Assert.IsNotNull(d.Thresholds);
+            Assert.IsNotNull(d.Understanding);
+            Assert.IsNotNull(d.Tuning);
+            foreach (var id in new[] { "mushroom", "duck", "bear" })
+                Assert.IsNotNull(d.GetSpecies(id), id);
+            Assert.AreEqual(d.Thresholds.hostile, 100f);
+        }
+
+        // AC-14: 반응표 데이터 전체 검증 (모방 칸 0~3, 슬라임 칸은 같은 행 모방 칸 최댓값보다 크고 4 이하, 12칸이 모두 채워짐)
+        [Test]
+        public void AC14_reaction_table_data_is_valid_and_prototype_cells_filled()
+        {
+            var d = GameData.Load(TestData.DataDir);
+            var errors = d.Reactions.Validate(new[] { "mushroom", "duck", "bear" }, new[] { "mushroom", "duck", "bear" });
+            Assert.IsEmpty(errors, string.Join("\n", errors));
+            // 12칸 (3 행 x 슬라임·버섯·오리·곰)
+            foreach (var o in new[] { "mushroom", "duck", "bear" })
+                foreach (var f in new[] { Forms.Slime, "mushroom", "duck", "bear" })
+                    Assert.GreaterOrEqual(d.Reactions.GetLevel(o, f), 0, o + " x " + f);
+        }
+
+        [Test]
+        public void AC14_validator_rejects_broken_tables()
+        {
+            var good = GameData.Load(TestData.DataDir).Reactions;
+            var req = new[] { "mushroom", "duck", "bear" };
+
+            // 슬라임 칸을 모방 칸 최댓값 이하로 깨뜨린다
+            var bad1 = JsonUtility.FromJson<ReactionTable>(JsonUtility.ToJson(good));
+            bad1.rows.First(r => r.observer == "duck").slime = bad1.rows.First(r => r.observer == "duck").values.Max();
+            Assert.IsNotEmpty(bad1.Validate(req, req));
+
+            // 모방 칸이 4
+            var bad2 = JsonUtility.FromJson<ReactionTable>(JsonUtility.ToJson(good));
+            bad2.rows[0].values[0] = 4;
+            Assert.IsNotEmpty(bad2.Validate(req, req));
+
+            // 슬라임 칸이 5
+            var bad3 = JsonUtility.FromJson<ReactionTable>(JsonUtility.ToJson(good));
+            bad3.rows[0].slime = 5;
+            Assert.IsNotEmpty(bad3.Validate(req, req));
+
+            // 빈 칸(-1)
+            var bad4 = JsonUtility.FromJson<ReactionTable>(JsonUtility.ToJson(good));
+            bad4.rows[1].values[0] = -1;
+            Assert.IsNotEmpty(bad4.Validate(req, req));
+        }
+
+        [Test]
+        public void Multiplier_table_maps_levels_and_witness_level_five()
+        {
+            var d = GameData.Load(TestData.DataDir);
+            Assert.GreaterOrEqual(d.Multipliers.levels.Length, 6);
+            for (int i = 1; i < d.Multipliers.levels.Length; i++)
+                Assert.Greater(d.Multipliers.Get(i), d.Multipliers.Get(i - 1));
+            // 범위를 넘는 값은 마지막 단계로 묶는다
+            Assert.AreEqual(d.Multipliers.Get(d.Multipliers.levels.Length - 1), d.Multipliers.Get(99));
+        }
+
+        [Test]
+        public void Understanding_table_lists_unlocks_by_percent()
+        {
+            var d = GameData.Load(TestData.DataDir);
+            var duck = d.Understanding.Get("duck");
+            Assert.IsNotNull(duck);
+            Assert.IsFalse(duck.UnlockedAt(d.Tuning.mimicUnlockPercent - 1).Contains("mimic"));
+            Assert.IsTrue(duck.UnlockedAt(d.Tuning.mimicUnlockPercent).Contains("mimic"));
+            Assert.IsTrue(duck.UnlockedAt(30f).Contains("read_dialogue"), "오리 30% 대화창 읽기 [확정]");
+            Assert.IsFalse(duck.UnlockedAt(29.9f).Contains("read_dialogue"));
+        }
+
+        // 핫리로드: 파일을 고치면 0.5초 확인 뒤 다음 프레임에 새 값이 반영된다. 읽기 실패하면 이전 값을 유지한다.
+        [Test]
+        public void HotReload_applies_changed_value_on_next_frame_and_keeps_old_on_failure()
+        {
+            string tmp = Path.Combine(Path.GetTempPath(), "slime_hot_" + System.Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tmp);
+            try
+            {
+                foreach (var f in Directory.GetFiles(TestData.DataDir, "*.json")) File.Copy(f, Path.Combine(tmp, Path.GetFileName(f)));
+                var store = new DataStore(tmp);
+                float before = store.Current.Thresholds.suspicious;
+                int v0 = store.Version;
+
+                // 값을 바꾼다
+                string path = Path.Combine(tmp, "thresholds.json");
+                File.WriteAllText(path, File.ReadAllText(path).Replace("\"suspicious\": " + before, "\"suspicious\": " + (before + 5)));
+                File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddSeconds(5));
+
+                store.Tick(0.49f);                       // 아직 확인 시각이 아니다
+                Assert.AreEqual(before, store.Current.Thresholds.suspicious);
+                store.Tick(0.02f);                       // 0.5초가 되어 변경을 발견했지만, 반영은 다음 프레임
+                Assert.AreEqual(before, store.Current.Thresholds.suspicious);
+                store.Tick(0.016f);                      // 다음 프레임
+                Assert.AreEqual(before + 5, store.Current.Thresholds.suspicious);
+                Assert.AreEqual(v0 + 1, store.Version);
+
+                // 깨진 파일: 이전 값 유지, 오류 기록
+                File.WriteAllText(path, "{ this is not json");
+                File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddSeconds(5));
+                store.Tick(0.5f);
+                UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("thresholds"));
+                store.Tick(0.016f);
+                Assert.AreEqual(before + 5, store.Current.Thresholds.suspicious, "읽기 실패 시 이전 값 유지");
+                Assert.IsNotNull(store.LastError);
+            }
+            finally { Directory.Delete(tmp, true); }
+        }
+    }
+}

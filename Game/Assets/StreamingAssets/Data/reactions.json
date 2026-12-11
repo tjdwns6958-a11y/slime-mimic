@@ -1,0 +1,9 @@
+{
+  "note": "종x종 반응표 (docs/기획/04b-종별반응표.md 4-5). 행은 보는 쪽(observer), 열은 플레이어 형태. values는 forms 순서의 모방 칸(0~3), slime은 슬라임 칸(모방 칸 최댓값보다 크고 4 이하). -1은 비어 있음(프로토타입 12칸은 모두 채워야 한다).",
+  "forms": ["mushroom", "duck", "bear"],
+  "rows": [
+    { "observer": "mushroom", "slime": 3, "values": [0, 1, 2] },
+    { "observer": "duck", "slime": 4, "values": [2, 0, 3] },
+    { "observer": "bear", "slime": 4, "values": [1, 2, 2] }
+  ]
+}

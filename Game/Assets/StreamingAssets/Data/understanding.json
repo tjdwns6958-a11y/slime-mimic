@@ -1,0 +1,26 @@
+{
+  "note": "종별 이해도(0~100%) 임계값 표 (02-핵심규칙.md 2-5, 04c 4-7). 같은 percent에 해금이 여러 개일 수 있다. 오리 30% 대화창 읽기는 확정, 나머지는 임시.",
+  "tables": [
+    { "id": "duck", "entries": [
+      { "percent": 10, "unlock": "mimic" },
+      { "percent": 30, "unlock": "read_dialogue" },
+      { "percent": 60, "unlock": "call_signal" },
+      { "percent": 100, "unlock": "flock_join" }
+    ] },
+    { "id": "mushroom", "entries": [
+      { "percent": 10, "unlock": "mimic" },
+      { "percent": 10, "unlock": "spore_heal" },
+      { "percent": 30, "unlock": "spore_range" },
+      { "percent": 60, "unlock": "read_dialogue" },
+      { "percent": 100, "unlock": "colony_join" }
+    ] },
+    { "id": "bear", "entries": [
+      { "percent": 10, "unlock": "mimic" },
+      { "percent": 10, "unlock": "paw_attack" },
+      { "percent": 30, "unlock": "paw_noise_reduce" },
+      { "percent": 60, "unlock": "read_dialogue" },
+      { "percent": 60, "unlock": "roar" },
+      { "percent": 100, "unlock": "territory_pass" }
+    ] }
+  ]
+}
