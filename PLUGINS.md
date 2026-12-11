@@ -42,8 +42,8 @@
 
 | 스킬 | 상태 | 점검 범위 |
 |---|---|---|
-| unity:using-unity (색인) | 읽기만 (사용자 확인 불필요) | 본문 전체 |
-| unity:new-unity-project, unity-package-management, initialize-ai-navigation, fix-3d-physics-collisions, ui, ui-uitk, ui-ugui, localize-unity-project, optimize-text-mesh-pro, craft-game-floors, urp-postprocessing, audio-setup-mixers, optimize-audio, generate-editor-search-query | 사용자 확인 후 쓴다 (9d의 단계에서) | 본문 안 읽음. 처음 쓰기 전에 읽고 이 표를 고친다 |
+| unity:using-unity (색인) | 쓴다 | 본문 전체 |
+| unity:new-unity-project, unity-package-management, initialize-ai-navigation, fix-3d-physics-collisions, ui, ui-uitk, ui-ugui, localize-unity-project, optimize-text-mesh-pro, craft-game-floors, urp-postprocessing, audio-setup-mixers, optimize-audio, generate-editor-search-query | 쓴다 (9d의 단계에서) | 본문 안 읽음. 처음 쓰기 전에 읽고 이 표를 고친다 |
 | unity:unity-cli, unity-pipeline | 쓰지 않는다 | `unity-cli`가 `curl`과 `irm`으로 내려받아 바로 실행하는 설치(파이프로 sh, iex에 넘김)를 안내해 [SKILL_POLICY](docs/SKILL_POLICY.md)의 쓰지 않는 것에 걸림. 컴파일 등은 `tools/unity/Invoke-Unity.ps1` |
 | unity:build-gtk | 쓰지 않는다 | 상태 머신 빌더는 에디터 6000.7 이상 필요, 이 PC는 6000.6.11f1 (`build-gtk` 앞부분 읽음) |
 | unity: 2D, XR, 멀티플레이, 결제, 광고, 웹, BIRP 이전, 셰이더 노드 등 나머지 | 쓰지 않는다 | 범위 밖. 목록은 9d |
@@ -53,7 +53,7 @@
 | anthropic-skills: deep-research, skill-creator | 쓴다 (조사와 프로젝트 스킬 제작) | 본문 안 읽음 |
 | frontend-design | 쓰지 않는다 | 웹 UI용. 이 게임은 Unity PC |
 
-**정책 예외 후보: Unity 공식 플러그인** (`unity:*`): 버전 0.1.10-beta, 저장소 `Unity-Technologies/unity-agent-plugin`, 라이선스 Unity Companion License (SKILL_POLICY 허용 목록 밖). 설치한 사람과 승인 경위는 확인하지 못했고(폴더 날짜 2026-12-10 17:48), 사용자 확인 전에는 색인 읽기만 하고 구현에는 쓰지 않는다. 플러그인 폴더에 `hooks/`가 없고 `scripts/`는 메타데이터 JSON과 tsconfig뿐이며 실행 파일이 없음을 확인했다. 스킬 본문은 위 표의 "점검 범위"만큼만 읽었다. 이 플러그인의 스킬은 `unity:using-unity` 하나만 목록에 나오고, 나머지 35개는 그 색인이 가리키는 파일이다.
+**Unity 공식 플러그인** (`unity:*`): 버전 0.1.10-beta, 저장소 `Unity-Technologies/unity-agent-plugin`, 라이선스 Unity Companion License (SKILL_POLICY 허용 목록 밖). **사용자가 설치했음을 확인했다 (2026-12-11, 대화에서 직접)**: 이 플러그인은 정책 예외로 허용하고 `unity:*` 스킬 사용 제한을 풀었다. 플러그인 폴더에 `hooks/`가 없고 `scripts/`는 메타데이터 JSON과 tsconfig뿐이며 실행 파일이 없음을 확인했다. 스킬 본문은 위 표의 "점검 범위"만큼만 읽었으므로 스킬마다 처음 쓰기 전에 본문을 읽는다. 예외는 이 플러그인에만 적용한다.
 
 ## 참고
 - ListPlugins(claude.ai 계정 활성 플러그인) 결과는 빈 목록
