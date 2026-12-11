@@ -1,4 +1,4 @@
-name: GPT PR Review
+name: GPT pick once (temp)
 
 # 비용 절감(2026-12-11 사용자 지시): PR에 `gpt-review` 라벨을 붙일 때만 GPT가 diff를 리뷰해 PR 코멘트 하나를 만들고 이후엔 덮어쓴다.
 # 푸시마다 자동으로 돌지 않는다. 다시 받으려면 라벨을 떼었다 다시 붙인다.
