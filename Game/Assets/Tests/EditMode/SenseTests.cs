@@ -37,16 +37,43 @@ namespace Slime.Tests
         }
 
         [Test]
-        public void Hostile_release_needs_distance_out_of_sight_and_time()
+        public void Hostile_release_needs_distance_out_of_sight_and_time_read_from_data_every_tick()
         {
             var d = NewStore().Current.Tuning;
-            var tr = new HostileReleaseTracker(d.hostileReleaseDistance, d.hostileReleaseSeconds);
-            Assert.IsFalse(tr.Tick(10f, true, 20f), "시야 안");
-            Assert.IsFalse(tr.Tick(10f, false, d.hostileReleaseDistance - 0.1f), "가까움");
-            Assert.IsFalse(tr.Tick(d.hostileReleaseSeconds - 0.1f, false, d.hostileReleaseDistance + 1f));
-            Assert.IsTrue(tr.Tick(0.2f, false, d.hostileReleaseDistance + 1f));
-            tr.Tick(0.1f, true, 20f);
-            Assert.IsFalse(tr.Tick(0.1f, false, 20f), "시야에 들어오면 시간이 처음부터");
+            float dist = d.hostileReleaseDistance, secs = d.hostileReleaseSeconds;
+            var tr = new HostileReleaseTracker();
+            Assert.IsFalse(tr.Tick(10f, true, 20f, dist, secs), "시야 안");
+            Assert.IsFalse(tr.Tick(10f, false, dist - 0.1f, dist, secs), "가까움");
+            Assert.IsFalse(tr.Tick(secs - 0.1f, false, dist + 1f, dist, secs));
+            Assert.IsTrue(tr.Tick(0.2f, false, dist + 1f, dist, secs));
+            tr.Tick(0.1f, true, 20f, dist, secs);
+            Assert.IsFalse(tr.Tick(0.1f, false, 20f, dist, secs), "시야에 들어오면 시간이 처음부터");
+            // 핫리로드: 기준값이 바뀌면 다음 틱부터 새 값이 적용된다
+            Assert.IsTrue(tr.Tick(0.1f, false, 20f, dist, 0.15f), "필요 시간을 줄이면 곧바로 충족");
+            Assert.IsFalse(tr.Tick(0.1f, false, 20f, 25f, secs), "필요 거리를 늘리면 다시 미충족");
+        }
+
+        [Test]
+        public void Species_sight_values_win_and_thresholds_are_the_default()
+        {
+            var t = NewStore().Current.Thresholds;
+            var custom = new SpeciesData { sightAngle = 90f, sightDistance = 5f };
+            Assert.AreEqual(90f, custom.SightAngle(t));
+            Assert.AreEqual(5f, custom.SightRange(t));
+            var unset = new SpeciesData { sightAngle = 0f, sightDistance = 0f };
+            Assert.AreEqual(t.sightAngleDegrees, unset.SightAngle(t));
+            Assert.AreEqual(t.sightFarDistance, unset.SightRange(t));
+        }
+
+        [Test]
+        public void Shipped_species_sight_values_match_the_thresholds_defaults()
+        {
+            var d = NewStore().Current;
+            foreach (var sp in d.Tuning.species)
+            {
+                Assert.AreEqual(d.Thresholds.sightAngleDegrees, sp.SightAngle(d.Thresholds), sp.id + " 시야각");
+                Assert.AreEqual(d.Thresholds.sightFarDistance, sp.SightRange(d.Thresholds), sp.id + " 시야 거리");
+            }
         }
 
         [Test]

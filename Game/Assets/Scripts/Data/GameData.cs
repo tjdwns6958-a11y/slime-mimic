@@ -73,7 +73,7 @@ namespace Slime
             {
                 Require(!string.IsNullOrEmpty(sp.id) && ids.Add(sp.id), "tuning", "종 id 가 비었거나 중복이다: " + sp.id);
                 Require(Understanding.Get(sp.understandingTableId) != null, "tuning", "종 '" + sp.id + "' 의 understandingTableId '" + sp.understandingTableId + "' 가 understanding.json 에 없다");
-                Require(sp.sightAngle > 0f && sp.vigilanceRadius >= 0f && sp.calmHoldOverride >= -1f && sp.searchOverride >= -1f, "tuning", "종 '" + sp.id + "' 의 수치 범위 오류");
+                Require(sp.sightAngle > 0f && sp.sightDistance > 0f && sp.vigilanceRadius >= 0f && sp.calmHoldOverride >= -1f && sp.searchOverride >= -1f, "tuning", "종 '" + sp.id + "' 의 수치 범위 오류");
             }
             foreach (var id in RequiredSpecies)
             {

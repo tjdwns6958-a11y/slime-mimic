@@ -16,6 +16,8 @@ namespace Slime
         public SlimeController Controller { get; private set; }
         /// <summary>플레이어가 지금 내는 소음 (감지의 소음 슬롯). 버섯 스킬은 소음이 없어 3단계에서는 늘 없음이다.</summary>
         public NoiseLevel Noise = NoiseLevel.None;
+        /// <summary>포자 회복 표시용 재질 (씬 생성기가 채운다).</summary>
+        public Material sporeMaterial;
         /// <summary>마지막으로 시작한 모방 범위 안 몬스터 수와 가장 가까운 개체 (HUD와 시험이 본다).</summary>
         public MonsterBrain NearestInMimicRange { get; private set; }
 
@@ -134,7 +136,12 @@ namespace Slime
         public bool ReleaseMimic() => Session.Release(false);
 
         /// <summary>F: 버섯 포자 회복.</summary>
-        public bool UseSkill() => Session.TryUseSkill();
+        public bool UseSkill()
+        {
+            bool ok = Session.TryUseSkill();
+            if (ok) SporePuff.Spawn(transform.position + Vector3.up * 0.8f, sporeMaterial, 1.2f);   // 포자 회복 표시
+            return ok;
+        }
 
         /// <summary>F2: 버섯 이해도 +10 (디버그).</summary>
         public void DebugAddUnderstanding() => Session.Understanding.Add("mushroom", DataHotReload.Store.Current.Tuning.debugUnderstandingGain);

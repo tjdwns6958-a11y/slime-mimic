@@ -66,7 +66,7 @@ public static class SlimeSceneBuilder
         var visual = slime.AddComponent<FormVisual>();
         visual.slimeBody = body.transform;
         visual.mushroomBody = mushForm;
-        slime.AddComponent<PlayerActor>();
+        slime.AddComponent<PlayerActor>().sporeMaterial = Mat("Spore", new Color(0.8f, 1f, 0.6f));
         var input = slime.AddComponent<SlimeInput>();
         input.actions = actions;
 

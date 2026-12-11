@@ -92,7 +92,8 @@ namespace Slime
             Machine.Tick(dt, inRange);
             Health.Tick(dt, Machine.State == SlimeState.Slime);
             Spore.Tick(dt);
-            if (Machine.State == SlimeState.Mimicking && Health.BelowForceRelease) Release(true);
+            // 모방 중이거나 시작 동작 중에 30% 미만이면 강제 해제 (시작 동작 중에는 취소만, 해제 이벤트 없음)
+            if ((Machine.State == SlimeState.Mimicking || Machine.IsStartingMimic) && Health.BelowForceRelease) Release(true);
         }
 
         /// <summary>체크포인트 복귀: 체력 가득, 슬라임으로, 모든 몬스터 의심도·단계 초기화. 이해도는 유지한다.</summary>

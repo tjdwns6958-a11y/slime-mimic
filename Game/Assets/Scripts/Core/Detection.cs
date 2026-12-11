@@ -18,19 +18,16 @@ namespace Slime
         }
     }
 
-    /// <summary>적대 → 수색 전환 신호: 시야 밖이고 distance 이상 떨어진 채 seconds가 흘렀는가 (종별 해제 조건의 공통 임시 규칙).</summary>
+    /// <summary>적대 → 수색 전환 신호: 시야 밖이고 distance 이상 떨어진 채 seconds가 흘렀는가 (종별 해제 조건의 공통 임시 규칙). 기준값은 매 틱 데이터에서 받는다 (핫리로드 반영).</summary>
     public class HostileReleaseTracker
     {
-        readonly float distance, seconds;
         float held;
 
-        public HostileReleaseTracker(float distance, float seconds) { this.distance = distance; this.seconds = seconds; }
-
-        public bool Tick(float dt, bool inSight, float currentDistance)
+        public bool Tick(float dt, bool inSight, float currentDistance, float requiredDistance, float requiredSeconds)
         {
-            if (inSight || currentDistance < distance) { held = 0f; return false; }
+            if (inSight || currentDistance < requiredDistance) { held = 0f; return false; }
             held += dt;
-            return held + 1e-4f >= seconds;
+            return held + 1e-4f >= requiredSeconds;
         }
 
         public void Reset() => held = 0f;

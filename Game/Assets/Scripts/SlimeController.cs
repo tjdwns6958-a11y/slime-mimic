@@ -52,6 +52,15 @@ namespace Slime
             MoveInput = new Vector2(Vector3.Dot(worldDir, right), Vector3.Dot(worldDir, forward));
         }
 
+        /// <summary>즉시 옮긴다 (CharacterController를 잠시 끈다). 자동 촬영과 시험용.</summary>
+        public void Teleport(Vector3 position)
+        {
+            if (cc == null) cc = GetComponent<CharacterController>();
+            cc.enabled = false;
+            transform.position = position;
+            cc.enabled = true;
+        }
+
         public void ReturnToCheckpoint()
         {
             // CharacterController가 켜져 있으면 transform 대입이 덮어써지므로 잠시 끈다.

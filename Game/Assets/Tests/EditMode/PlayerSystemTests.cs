@@ -228,6 +228,24 @@ namespace Slime.Tests
             Assert.IsFalse(s.TryStartMimic(mushroom, inRange), "범위 안에 의심 이상이 있다");
         }
 
+
+        [Test]
+        public void Health_below_30_percent_during_the_start_motion_cancels_it_without_release_event()
+        {
+            s.Understanding.Add("mushroom", 10f);
+            int released = 0, cancelled = 0;
+            s.Machine.Released += _ => released++;
+            s.Machine.MimicCancelled += () => cancelled++;
+            Assert.IsTrue(s.TryStartMimic(mushroom, inRange));
+            Run(0.3f);
+            s.Health.Damage(71f);   // 29%
+            Run(0.05f);
+            Assert.IsFalse(s.Machine.IsStartingMimic);
+            Assert.AreEqual(1, cancelled);
+            Assert.AreEqual(0, released, "해제 이벤트 없음");
+            Run(1f);
+            Assert.AreEqual(Forms.Slime, s.Machine.Form, "취소되어 형태가 바뀌지 않는다");
+        }
         [Test]
         public void Mimic_is_blocked_while_health_is_below_force_release_ratio()
         {

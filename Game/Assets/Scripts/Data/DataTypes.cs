@@ -178,6 +178,10 @@ namespace Slime
         public float calmHoldOverride, searchOverride;     // -1이면 thresholds.json 값
         public string moduleCalm, moduleSuspicious, moduleAlert, moduleHostile, moduleSearching;
 
+        /// <summary>시야각(전체 각도). 종 값이 우선이고 0 이하면 thresholds 기본값.</summary>
+        public float SightAngle(Thresholds t) => sightAngle > 0f ? sightAngle : t.sightAngleDegrees;
+        /// <summary>시야 거리(m). 종 값이 우선이고 0 이하면 thresholds 기본값.</summary>
+        public float SightRange(Thresholds t) => sightDistance > 0f ? sightDistance : t.sightFarDistance;
         public float CalmHold(Thresholds t) => calmHoldOverride >= 0f ? calmHoldOverride : t.calmHoldSeconds;
         public float SearchTime(Thresholds t) => searchOverride >= 0f ? searchOverride : t.searchSeconds;
     }

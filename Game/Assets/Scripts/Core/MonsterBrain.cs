@@ -26,8 +26,7 @@ namespace Slime
         void Awake()
         {
             AI = new MonsterAI(speciesId, DataHotReload.Store);
-            var t = DataHotReload.Store.Current.Tuning;
-            release = new HostileReleaseTracker(t.hostileReleaseDistance, t.hostileReleaseSeconds);
+            release = new HostileReleaseTracker();
         }
 
         void Update() => AI.Tick(Time.deltaTime, Observed);
@@ -39,7 +38,8 @@ namespace Slime
         public bool CanSee(Vector3 target, Transform ignoreRoot = null)
         {
             var th = DataHotReload.Store.Current.Thresholds;
-            if (!Detection.InCone(transform.position, transform.forward, target, th.sightAngleDegrees, th.sightFarDistance)) return false;
+            var sp = AI.Species;   // 종 값이 우선, 없으면 thresholds 기본값
+            if (!Detection.InCone(transform.position, transform.forward, target, sp.SightAngle(th), sp.SightRange(th))) return false;
             return !Blocked(Eye, target, ignoreRoot);
         }
 
@@ -78,7 +78,7 @@ namespace Slime
                     if (CanSee(o.Eye)) { other = true; break; }
                 }
             }
-            bool releaseMet = AI.Stage == AlertStage.Hostile && release.Tick(dt, sight, dist);
+            bool releaseMet = AI.Stage == AlertStage.Hostile && release.Tick(dt, sight, dist, DataHotReload.Store.Current.Tuning.hostileReleaseDistance, DataHotReload.Store.Current.Tuning.hostileReleaseSeconds);
             if (AI.Stage != AlertStage.Hostile) release.Reset();
 
             Observed = new Observation
