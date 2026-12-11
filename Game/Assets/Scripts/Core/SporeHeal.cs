@@ -21,13 +21,14 @@ namespace Slime
             this.store = store; this.understanding = understanding; this.health = health;
         }
 
-        /// <summary>버섯 형태이고 스킬이 해금됐고 사용 중이 아닐 때만 시작한다.</summary>
-        public bool TryStart(string form)
+        /// <summary>버섯 형태이고 스킬이 해금됐고 사용 중이 아닐 때만 시작한다. 거부 사유를 돌려준다 (NoSkill: 버섯 형태가 아님, Locked: 해금 전, Active: 사용 중).</summary>
+        public SkillResult TryStart(string form)
         {
-            if (Active || form != "mushroom") return false;
-            if (!understanding.IsUnlocked("mushroom", SkillId)) return false;
+            if (form != "mushroom") return SkillResult.NoSkill;
+            if (!understanding.IsUnlocked("mushroom", SkillId)) return SkillResult.Locked;
+            if (Active) return SkillResult.Active;
             remaining = store.Current.Tuning.sporeHealSeconds;
-            return true;
+            return SkillResult.Used;
         }
 
         public void Tick(float dt)

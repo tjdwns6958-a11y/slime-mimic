@@ -71,6 +71,11 @@ namespace Slime
             Require(Tuning.callSignalSeconds > 0f && Tuning.callSignalCooldown >= 0f && Tuning.callSignalRadius > 0f && Tuning.callSignalGainScale >= 0f && Tuning.callSignalGainScale <= 1f, "tuning", "callSignalSeconds, callSignalRadius 는 양수, callSignalCooldown 은 0 이상, callSignalGainScale 은 0~1 이어야 한다");
             Require(Tuning.dialogueReadDistance > 0f && Tuning.duckContactRange > 0f && Tuning.duckAttackInterval > 0f, "tuning", "dialogueReadDistance, duckContactRange, duckAttackInterval 은 양수여야 한다");
             Require(Tuning.flockLeaderRadius > 0f && Tuning.flockFollowMin > 0f && Tuning.flockFollowMin < Tuning.flockFollowMax, "tuning", "flockLeaderRadius 는 양수, 0 < flockFollowMin < flockFollowMax 여야 한다");
+            Require(Tuning.duckPatrolSpeedScale > 0f && Tuning.duckLeaderSpeedScale > 0f && Tuning.duckSearchSpeedScale > 0f && Tuning.duckAlertStopDistance > 0f && Tuning.duckSearchRadius > 0f && Tuning.duckPatrolPauseSeconds >= 0f, "tuning", "오리 행동 값(duckPatrolSpeedScale, duckLeaderSpeedScale, duckSearchSpeedScale, duckAlertStopDistance, duckSearchRadius)은 양수, duckPatrolPauseSeconds 는 0 이상이어야 한다");
+            Require(Tuning.duckWanderPauseMin >= 0f && Tuning.duckWanderPauseMin <= Tuning.duckWanderPauseMax, "tuning", "0 <= duckWanderPauseMin <= duckWanderPauseMax 여야 한다");
+            Require(Tuning.bearContactRange > 0f && Tuning.pawRadius > 0f && Tuning.pawNoiseSeconds > 0f && Tuning.pawCooldown >= 0f, "tuning", "bearContactRange, pawRadius, pawNoiseSeconds 는 양수, pawCooldown 은 0 이상이어야 한다");
+            Require(Tuning.bearPauseSeconds >= 0f && Tuning.bearAlertStopDistance > Tuning.bearContactRange && Tuning.bearSearchRadius > 0f && Tuning.bearSearchSpeedScale > 0f, "tuning", "bearPauseSeconds 는 0 이상, bearAlertStopDistance 는 bearContactRange 보다 커야 하고, bearSearchRadius, bearSearchSpeedScale 은 양수여야 한다");
+            Require(Tuning.bearDamage > 0f && Tuning.bearAttackInterval > 0f && Tuning.obstacleHealth > 0f && Tuning.pawDamage > 0f, "tuning", "bearDamage, bearAttackInterval, obstacleHealth, pawDamage 는 양수여야 한다");
             var ids = new HashSet<string>();
             foreach (var sp in Tuning.species)
             {

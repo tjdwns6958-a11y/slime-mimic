@@ -18,6 +18,7 @@ namespace Slime
         public SlimeStateMachine Machine { get; }
         public SporeHeal Spore { get; }
         public CallSignal CallSignal { get; }
+        public PawAttack Paw { get; }
         public MonsterGroup Monsters { get; }
 
         /// <summary>해제 순간 몬스터별 거리와 시야 정보를 만들어 주는 쪽 (씬 연결이 채운다). 없으면 목격자 없음.</summary>
@@ -28,6 +29,20 @@ namespace Slime
         /// <summary>첫 모방이 완료된 직후 한 번 (종 id). 11-2의 ❓ 스크립트 이벤트. 의심도 지표에는 세지 않는다.</summary>
         public event Action<string> FirstMimicEvent;
 
+        /// <summary>프로토타입 종료 지점(곰 영역 너머)에 닿았는가 (05절 5단계, 어떤 형태든). 체크포인트 복귀가 새 판으로 되돌린다.</summary>
+        public bool GoalReached { get; private set; }
+        /// <summary>종료 지점에 처음 닿은 순간 한 번.</summary>
+        public event Action GoalReachedEvent;
+
+        /// <summary>플레이어의 z 위치가 종료 지점(goalZ) 이상이면 한 판 종료로 표시한다. 이번 호출로 처음 닿았으면 true.</summary>
+        public bool CheckGoal(float playerZ, float goalZ)
+        {
+            if (GoalReached || playerZ < goalZ) return false;
+            GoalReached = true;
+            GoalReachedEvent?.Invoke();
+            return true;
+        }
+
         public GameSession(DataStore store)
         {
             this.store = store;
@@ -36,6 +51,7 @@ namespace Slime
             Machine = new SlimeStateMachine(store);
             Spore = new SporeHeal(store, Understanding, Health);
             CallSignal = new CallSignal(store, Understanding);
+            Paw = new PawAttack(store, Understanding);
             Monsters = new MonsterGroup((a, b) => a.SpeciesId == b.SpeciesId);   // 전파는 같은 종끼리 (4단계 결정)
             Health.Died += ReturnToCheckpoint;
             Machine.MimicStarted += form =>
@@ -77,20 +93,28 @@ namespace Slime
             return Machine.TryBeginMimic(nearest.SpeciesId, inRange);
         }
 
-        /// <summary>현재 소음 (스킬이 내는 소음 슬롯). 울음 신호 사용 중에만 있다.</summary>
-        public NoiseLevel CurrentNoise => CallSignal.Noise;
+        /// <summary>현재 소음 (스킬이 내는 소음 슬롯). 울음 신호(작음)나 앞발 공격(중간) 사용 중에만 있고 둘이 겹치면 큰 쪽이다.</summary>
+        public NoiseLevel CurrentNoise
+        {
+            get
+            {
+                var a = CallSignal.Noise; var b = Paw.Noise;
+                return (int)a >= (int)b ? a : b;
+            }
+        }
 
-        /// <summary>모방 중 스킬 1 (F). 현재 형태의 스킬을 쓴다: 버섯 포자 회복, 오리 울음 신호. 결과는 거부 사유를 포함한다.</summary>
+        /// <summary>모방 중 스킬 1 (F). 현재 형태의 스킬을 쓴다: 버섯 포자 회복, 오리 울음 신호, 곰 앞발 공격. 결과는 거부 사유를 포함한다.</summary>
         public SkillResult UseSkill()
         {
             if (Machine.State != SlimeState.Mimicking) return SkillResult.NotMimicking;
             switch (Machine.Form)
             {
                 case "mushroom":
-                    if (Spore.Active) return SkillResult.Active;
-                    return Spore.TryStart("mushroom") ? SkillResult.Used : SkillResult.Locked;
+                    return Spore.TryStart("mushroom");
                 case CallSignal.FormId:
                     return CallSignal.TryStart(Machine.Form);
+                case PawAttack.FormId:
+                    return Paw.TryStart(Machine.Form);
                 default:
                     return SkillResult.NoSkill;
             }
@@ -103,6 +127,7 @@ namespace Slime
         {
             Spore.Cancel();
             CallSignal.Cancel();
+            Paw.Cancel();
             IEnumerable<ReleaseWitness> witnesses = WitnessProvider != null ? WitnessProvider() : Array.Empty<ReleaseWitness>();
             return Machine.Release(witnesses, forced);
         }
@@ -114,6 +139,7 @@ namespace Slime
             Health.Tick(dt, Machine.State == SlimeState.Slime);
             Spore.Tick(dt);
             CallSignal.Tick(dt);
+            Paw.Tick(dt);
             // 모방 중이거나 시작 동작 중에 30% 미만이면 강제 해제 (시작 동작 중에는 취소만, 해제 이벤트 없음)
             if ((Machine.State == SlimeState.Mimicking || Machine.IsStartingMimic) && Health.BelowForceRelease) Release(true);
         }
@@ -123,6 +149,8 @@ namespace Slime
         {
             Spore.Cancel();
             CallSignal.Reset();
+            Paw.Reset();
+            GoalReached = false;
             Machine.ResetToSlime();
             Health.RestoreFull();
             foreach (var m in Monsters.Members) m.ResetToCalm();

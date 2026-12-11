@@ -20,6 +20,8 @@ namespace Slime
         public Material sporeMaterial;
         /// <summary>울음 신호 표시용 재질 (씬 생성기가 채운다).</summary>
         public Material callMaterial;
+        /// <summary>앞발 공격 표시용 재질 (씬 생성기가 채운다).</summary>
+        public Material pawMaterial;
         /// <summary>마지막 스킬 사용 결과와 거부 안내 문구를 보이는 시각 (HUD가 본다).</summary>
         public SkillResult LastSkillResult { get; private set; } = SkillResult.Used;
         public float SkillMessageUntil { get; private set; }
@@ -96,6 +98,7 @@ namespace Slime
             }
 
             Session.Tick(dt, inRange);
+            Session.CheckGoal(transform.position.z, WorldLayout.GoalZ);
             Controller.CurrentSpeed = Session.CurrentSpeed;
             if (visual != null) visual.Squish = Session.Machine.IsStartingMimic;
         }
@@ -143,19 +146,34 @@ namespace Slime
         /// <summary>Q: 모방 해제 (목격자 처리 포함).</summary>
         public bool ReleaseMimic() => Session.Release(false);
 
-        /// <summary>F: 현재 형태의 스킬 (버섯 포자 회복, 오리 울음 신호). 거부되면 사유를 HUD 안내용으로 남긴다.</summary>
+        /// <summary>F: 현재 형태의 스킬 (버섯 포자 회복, 오리 울음 신호, 곰 앞발 공격). 거부되면 사유를 HUD 안내용으로 남긴다.</summary>
         public bool UseSkill()
         {
             var r = Session.UseSkill();
             LastSkillResult = r;
             if (r == SkillResult.Used)
             {
-                if (Session.Machine.Form == CallSignal.FormId) SporePuff.Spawn(transform.position + Vector3.up * 0.9f, callMaterial != null ? callMaterial : sporeMaterial, 3f);   // 울음 신호 표시
+                string form = Session.Machine.Form;
+                if (form == CallSignal.FormId) SporePuff.Spawn(transform.position + Vector3.up * 0.9f, callMaterial != null ? callMaterial : sporeMaterial, 3f);   // 울음 신호 표시
+                else if (form == PawAttack.FormId) PawStrike();
                 else SporePuff.Spawn(transform.position + Vector3.up * 0.8f, sporeMaterial, 1.2f);   // 포자 회복 표시
             }
             else if (r == SkillResult.Locked || r == SkillResult.Cooldown) SkillMessageUntil = Time.time + 2.5f;
             return r == SkillResult.Used;
         }
+
+        /// <summary>앞발 공격의 효과: 반경 pawRadius 안 가장 가까운 부서지는 장애물에 pawDamage (없으면 허공 앞발, 소음만 난다).</summary>
+        void PawStrike()
+        {
+            var t = DataHotReload.Store.Current.Tuning;
+            var target = BreakableObstacle.Nearest(transform.position, t.pawRadius);
+            if (target != null) target.Hit(t.pawDamage);
+            LastPawTarget = target;
+            SporePuff.Spawn(transform.position + transform.forward * 0.9f + Vector3.up * 0.5f, pawMaterial != null ? pawMaterial : sporeMaterial, 1.6f);   // 앞발 표시
+        }
+
+        /// <summary>마지막 앞발 공격이 맞춘 장애물 (허공이면 null, 시험이 본다).</summary>
+        public BreakableObstacle LastPawTarget { get; private set; }
 
         /// <summary>F2: 버섯 이해도 +10 (디버그).</summary>
         public void DebugAddUnderstanding() => Session.Understanding.Add("mushroom", DataHotReload.Store.Current.Tuning.debugUnderstandingGain);

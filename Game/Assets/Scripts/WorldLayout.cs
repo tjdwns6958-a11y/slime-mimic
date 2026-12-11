@@ -39,6 +39,22 @@ namespace Slime
         /// <summary>오리가 돌아다니는 범위: 구역 3 안 (호수 쪽 x -7.5까지, 동굴·곰 쪽 경계 안쪽).</summary>
         public const float DuckMinX = -7.5f, DuckMaxX = 9f, DuckMinZ = 43f, DuckMaxZ = 61f;
 
+        // ---- 5단계 곰 영역 (구역 4, 중심 (0,0,78), 구현 중 정한 값은 05-개발방식.md 5단계 착수 값에 기록) ----
+        /// <summary>곰 순찰 왕복 양끝 (z=71 직선, x -5~5).</summary>
+        public static readonly Vector3 BearPatrolA = new Vector3(-5f, 0f, 71f), BearPatrolB = new Vector3(5f, 0f, 71f);
+        /// <summary>곰의 앞마당 (영역성: 순찰도 추격도 이 안에서만).</summary>
+        public const float BearMinX = -9.5f, BearMaxX = 9.5f, BearMinZ = 64f, BearMaxZ = 75f;
+        /// <summary>부서지는 장애물(통나무 더미)과 양옆 바위 벽. 벽은 |x| 2~20이라 장애물(폭 4m)을 부숴야만 길이 열린다.</summary>
+        public static readonly Vector3 ObstacleCenter = new Vector3(0f, 0f, 76f);
+        public static readonly Vector3 ObstacleSize = new Vector3(4f, 0.8f, 1.2f);
+        public const float WallInnerX = 2f, WallOuterX = 20f, WallHeight = 2.5f, WallDepth = 1.2f;
+        /// <summary>곰 안전 관찰 지점 (곰 순찰 전 구간에서 8.5m 이상 10m 이하라 곰의 감시 반경 밖이고 클릭 범위 안, 4초 연속 관찰이 닿는다).</summary>
+        public static readonly Vector3 BearObservePoint = new Vector3(0f, 0f, 62.5f);
+        /// <summary>안전 관찰 지점 남쪽의 낮은 바위: 순찰 오리(z 58~60.5)의 시야를 가린다.</summary>
+        public static readonly Vector3 ObserveCoverCenter = new Vector3(0f, 0.6f, 61.4f), ObserveCoverScale = new Vector3(6f, 1.2f, 0.8f);
+        /// <summary>프로토타입 종료 지점: 장애물 너머 15m. 이 z 이상에 닿으면 한 판이 끝난다.</summary>
+        public const float GoalZ = 91f;
+
         /// <summary>동굴 안인가. 동굴 안에서는 의심도가 쌓이지 않는다 (4-8 체크포인트 규칙).</summary>
         public static bool InCave(Vector3 p) => Mathf.Abs(p.x) < CaveHalfWidth && p.z > CaveZMin && p.z < CaveZMax;
 

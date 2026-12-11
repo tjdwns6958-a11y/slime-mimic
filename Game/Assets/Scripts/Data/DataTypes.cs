@@ -209,6 +209,12 @@ namespace Slime
         public float callSignalSeconds, callSignalGainScale, callSignalRadius, callSignalCooldown;
         public float dialogueReadDistance, duckContactRange, duckAttackInterval;
         public float flockLeaderRadius, flockFollowMin, flockFollowMax;
+        // 4단계 후속: 오리 행동 값을 코드에서 데이터로 옮김 (숫자는 그대로)
+        public float duckPatrolSpeedScale, duckLeaderSpeedScale, duckSearchSpeedScale, duckAlertStopDistance, duckSearchRadius;
+        public float duckPatrolPauseSeconds, duckWanderPauseMin, duckWanderPauseMax;
+        // 5단계 곰과 장애물 (착수 값 2026-12-11, 임시)
+        public float bearContactRange, pawRadius, pawNoiseSeconds, pawCooldown;
+        public float bearPauseSeconds, bearAlertStopDistance, bearSearchRadius, bearSearchSpeedScale;
         public SpeciesData[] species;
     }
 }

@@ -147,6 +147,14 @@ if ($d.tuning) {
   Num $u 'callSignalCooldown' 'tuning.json' 0 100000 | Out-Null
   Num $u 'callSignalGainScale' 'tuning.json' 0 1 | Out-Null
   if ($u.flockFollowMin -ge $u.flockFollowMax) { Err 'tuning.json: flockFollowMin 은 flockFollowMax 보다 작아야 합니다.' }
+  # 4단계 후속: 오리 행동 값 (코드에서 옮김)
+  foreach ($f in 'duckPatrolSpeedScale', 'duckLeaderSpeedScale', 'duckSearchSpeedScale', 'duckAlertStopDistance', 'duckSearchRadius') { Num $u $f 'tuning.json' 0 100000 $true | Out-Null }
+  foreach ($f in 'duckPatrolPauseSeconds', 'duckWanderPauseMin', 'duckWanderPauseMax') { Num $u $f 'tuning.json' 0 100000 | Out-Null }
+  if ($u.duckWanderPauseMin -gt $u.duckWanderPauseMax) { Err 'tuning.json: duckWanderPauseMin 은 duckWanderPauseMax 보다 클 수 없습니다.' }
+  # 5단계 곰과 장애물: 접촉 거리, 앞발(반경, 소음 시간, 재사용), 곰 행동 값
+  foreach ($f in 'bearContactRange', 'pawRadius', 'pawNoiseSeconds', 'bearSearchRadius', 'bearSearchSpeedScale', 'bearAlertStopDistance') { Num $u $f 'tuning.json' 0 100000 $true | Out-Null }
+  foreach ($f in 'pawCooldown', 'bearPauseSeconds') { Num $u $f 'tuning.json' 0 100000 | Out-Null }
+  if ($null -ne $u.bearAlertStopDistance -and $null -ne $u.bearContactRange -and $u.bearAlertStopDistance -le $u.bearContactRange) { Err 'tuning.json: bearAlertStopDistance 는 bearContactRange 보다 커야 합니다 (경계 접근은 접촉 거리 밖에서 멈춘다).' }
   $w = Num $u 'warnHealthRatio' 'tuning.json' 0 1 $true
   $fr = Num $u 'forceReleaseHealthRatio' 'tuning.json' 0 1 $true
   if ($null -ne $w -and $null -ne $fr -and $fr -ge $w) { Err 'tuning.json: forceReleaseHealthRatio 는 warnHealthRatio 보다 작아야 합니다.' }

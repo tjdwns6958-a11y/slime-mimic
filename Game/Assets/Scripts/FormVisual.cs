@@ -12,9 +12,11 @@ namespace Slime
         public Transform slimeBody;
         public Transform mushroomBody;
         public Transform duckBody;
+        public Transform bearBody;
         public Color slimeColor = new Color(0.3f, 0.9f, 0.5f);
         public Color mushroomColor = new Color(0.85f, 0.25f, 0.2f);
         public Color duckColor = new Color(0.97f, 0.88f, 0.35f);
+        public Color bearColor = new Color(0.45f, 0.28f, 0.15f);
 
         /// <summary>모방 시작 동작 중 몸을 떠는 표시.</summary>
         public bool Squish;
@@ -22,10 +24,10 @@ namespace Slime
         string target = Forms.Slime;
         float progress = 1f;
         float duration = 0.75f;
-        // 가중치 순서: 슬라임, 버섯, 오리
-        readonly float[] from = { 1f, 0f, 0f };
-        readonly float[] to = { 1f, 0f, 0f };
-        readonly float[] cur = { 1f, 0f, 0f };
+        // 가중치 순서: 슬라임, 버섯, 오리, 곰
+        readonly float[] from = { 1f, 0f, 0f, 0f };
+        readonly float[] to = { 1f, 0f, 0f, 0f };
+        readonly float[] cur = { 1f, 0f, 0f, 0f };
         Renderer slimeRenderer;
         MaterialPropertyBlock block;
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
@@ -34,7 +36,7 @@ namespace Slime
         public bool Settled => progress >= 1f;
         public string Target => target;
 
-        static int Index(string form) => form == "mushroom" ? 1 : form == "duck" ? 2 : 0;
+        static int Index(string form) => form == "mushroom" ? 1 : form == "duck" ? 2 : form == "bear" ? 3 : 0;
 
         void Awake()
         {
@@ -45,7 +47,7 @@ namespace Slime
 
         public void SetForm(string form, float seconds)
         {
-            for (int i = 0; i < 3; i++) { from[i] = cur[i]; to[i] = 0f; }
+            for (int i = 0; i < cur.Length; i++) { from[i] = cur[i]; to[i] = 0f; }
             to[Index(form)] = 1f;
             target = form;
             duration = Mathf.Max(0.01f, seconds);
@@ -62,8 +64,8 @@ namespace Slime
         void Apply()
         {
             float k = Mathf.SmoothStep(0f, 1f, progress);
-            for (int i = 0; i < 3; i++) cur[i] = Mathf.Lerp(from[i], to[i], k);
-            float slime = cur[0], mush = cur[1], duck = cur[2];
+            for (int i = 0; i < cur.Length; i++) cur[i] = Mathf.Lerp(from[i], to[i], k);
+            float slime = cur[0], mush = cur[1], duck = cur[2], bear = cur[3];
             if (slimeBody != null)
             {
                 float wobble = Squish ? 1f + 0.12f * Mathf.Sin(Time.time * 24f) : 1f;
@@ -72,7 +74,7 @@ namespace Slime
                 if (slimeRenderer != null)
                 {
                     // 변신 중에는 슬라임 몸이 목표 형태 색으로 물든다 (색 보간)
-                    block.SetColor(BaseColor, slimeColor * slime + mushroomColor * mush + duckColor * duck);
+                    block.SetColor(BaseColor, slimeColor * slime + mushroomColor * mush + duckColor * duck + bearColor * bear);
                     slimeRenderer.SetPropertyBlock(block);
                 }
             }
@@ -85,6 +87,11 @@ namespace Slime
             {
                 duckBody.localScale = Vector3.one * duck;
                 duckBody.gameObject.SetActive(duck > 0.01f);
+            }
+            if (bearBody != null)
+            {
+                bearBody.localScale = Vector3.one * bear;
+                bearBody.gameObject.SetActive(bear > 0.01f);
             }
         }
     }
