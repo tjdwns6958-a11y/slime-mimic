@@ -13,7 +13,7 @@
 3. Settings → Actions → General → Workflow permissions는 기본값이어도 된다(워크플로가 `pull-requests: write`를 직접 요청)
 
 ## 동작 규칙
-- 트리거: PR `opened / synchronize / reopened / ready_for_review`
+- 트리거: PR에 `gpt-review` 라벨을 붙일 때만 (2026-12-11 비용 절감, 사용자 지시). 푸시·열기·재열기로는 돌지 않는다. 다시 받으려면 라벨을 떼었다 다시 붙인다
 - 포크 PR은 시크릿이 없어 건너뜀. `pull_request_target`은 보안상 쓰지 않음
 - diff 60,000자 초과분은 잘리고 코멘트에 표시됨. 바이너리·`.meta`·씬/프리팹 등 Unity 생성물은 제외
 - 키가 없거나 API가 실패하면 코멘트로 사유를 남김(상세는 Actions 로그)
