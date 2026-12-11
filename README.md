@@ -1,10 +1,8 @@
 # 슬라임 모방 (가제)
 
-슬라임이 몬스터를 몰래 **모방**해 숲을 탐험하는 3D 쿼터뷰 게임입니다. 현재 개념 설계 단계이며 구현은 아직 시작하지 않았습니다.
+슬라임이 몬스터를 몰래 **모방**해 숲을 탐험하는 3D 쿼터뷰 게임입니다. Unity(PC)로 구현 1~6단계까지 만들었고, 2026-12-11 **미완성 완료로 개발을 종료**했습니다. 교훈은 [new game](new%20game.md), 차기작 후보는 [docs/차기게임구상.md](docs/차기게임구상.md)에 있습니다.
 
 기획의 현재 상태는 [HANDOFF.md](HANDOFF.md)(색인)를 먼저 읽고, 필요한 절은 `docs/기획/`에서 골라 읽으세요.
-
-자동 PR 리뷰: [docs/REVIEW_PIPELINE.md](docs/REVIEW_PIPELINE.md)
 
 - 오픈소스 에셋: [ASSETS.md](ASSETS.md) (출처 기록), [docs/ASSET_POLICY.md](docs/ASSET_POLICY.md) (정책)
 - 옵시디언 도구: [docs/기획/09c-옵시디언도구.md](docs/기획/09c-옵시디언도구.md)

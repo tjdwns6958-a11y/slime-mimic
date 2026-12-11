@@ -25,7 +25,7 @@
 | 스킬 | 판단 | 이유 | 점검 범위 |
 |---|---|---|---|
 | verification-before-completion | 쓴다 | 완료를 말하기 전에 명령을 실행해 확인하라는 내용으로 [9a 품질 확인](docs/기획/09a-작업방식.md)과 같은 방향 | 앞부분 40줄 |
-| requesting-code-review | 조건부 | PR 자동 GPT 리뷰와 겹친다. 큰 단계(2, 4, 6단계)가 끝날 때만 ([9d](docs/기획/09d-스킬운용.md) 배정과 같다). 예시가 `docs/superpowers/plans/`를 가리키지만 우리는 만들지 않는다 | 키워드 검색 |
+| requesting-code-review | 조건부 | (GPT 리뷰 경로는 2026-12-11 차단.) 큰 단계(2, 4, 6단계)가 끝날 때만 ([9d](docs/기획/09d-스킬운용.md) 배정과 같다). 예시가 `docs/superpowers/plans/`를 가리키지만 우리는 만들지 않는다 | 키워드 검색 |
 | writing-plans | 조건부 | 계획을 `docs/superpowers/plans/`에 저장하라고 한다. 보관소에 별도 파일이 생겨 9a의 "별도 결정·이력 파일을 만들지 않는다"와 충돌하므로 저장하지 않고 대화나 PR 본문에 둔다 | 키워드 검색 |
 | test-driven-development, systematic-debugging, receiving-code-review, executing-plans, subagent-driven-development, dispatching-parallel-agents | 후보 (미점검, [9d](docs/기획/09d-스킬운용.md)에서 단계에 배정. 처음 쓰기 전에 본문을 읽고 판단을 확정) | 구현 단계에서 쓸 만하지만 충돌 여부를 아직 읽지 않았다 | 내려받기만 함 |
 | brainstorming | 쓰지 않는다 | 사용자에게 질문을 이어 가고 설계 문서를 `docs/superpowers/specs/`에 커밋하라고 한다. "선택지를 묻지 않는다"와 충돌 | 키워드 검색 |
