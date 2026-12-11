@@ -46,12 +46,12 @@
 4. [6절](docs/기획/06-미정사항.md) 미정 항목은 해당 단계에 들어갈 때 총괄이 정해 이 문서에 기록한다
 
 ### 세션 인계 메모 (2026-12-11)
-- **상태:** 구현 1~4단계 완료·머지됨(#56~#58, 4단계 #60·#61), 5단계 곰과 장애물은 #62(착수 값)·#63(구현)로 점검(9.5/10)까지 끝나 머지 대기다(머지되면 다음은 6단계 통합, 큰 단계라 code-review를 거친다). 4단계에서 전파를 같은 종끼리로 좁혔다(곰은 오리 전파를 받지 않음). 4단계는 큰 단계라 끝나면 `requesting-code-review`를 거친다(2, 4, 6단계). 체계: 스킬 배정 [9d](docs/기획/09d-스킬운용.md), 에이전트 [9e](docs/기획/09e-역할과에이전트.md), 정의 `.claude/agents/slime-pm`, `slime-implementer`, `slime-reviewer`. 새 세션 자동 개설은 허용됨([9a](docs/기획/09a-작업방식.md)). 쓰지 않는 MCP 연결은 총괄이 허락 없이 끌 수 있다(9a, 2026-12-11 결정, **아직 끈 연결 없음**).
+- **상태:** 구현 1~5단계 완료·머지됨(#56~#58, #60~#63), 6단계 통합은 #64(착수 값)·#65(구현)로 점검(8.5/10)과 code-review(nit 4건)까지 끝나 머지 대기다. 머지되면 구현 6단계가 모두 끝나고 남은 것은 사람 직접 플레이와 사용자 평가다. 4단계에서 전파를 같은 종끼리로 좁혔다(곰은 오리 전파를 받지 않음). 4단계는 큰 단계라 끝나면 `requesting-code-review`를 거친다(2, 4, 6단계). 체계: 스킬 배정 [9d](docs/기획/09d-스킬운용.md), 에이전트 [9e](docs/기획/09e-역할과에이전트.md), 정의 `.claude/agents/slime-pm`, `slime-implementer`, `slime-reviewer`. 새 세션 자동 개설은 허용됨([9a](docs/기획/09a-작업방식.md)). 쓰지 않는 MCP 연결은 총괄이 허락 없이 끌 수 있다(9a, 2026-12-11 결정, **아직 끈 연결 없음**).
 - **단계 진행 방식(검증된 흐름):** (1) 총괄이 5절에 "N단계 착수 값" 블록을 쓰고 브랜치·PR로 올린다 → (2) `slime-implementer`(Agent 도구)에게 한 단계를 맡긴다. 브랜치 `feature/stageN-…`, 머지 금지, 보고는 짧게 → (3) `slime-reviewer`로 5기준×2점 채점(통과 8점, 최대 3회), 구현자 보고를 믿지 말고 관문을 직접 재실행하고 스크린샷은 직접 열어 본다 → (4) 지적을 구현자에게 되돌려 보완 → (5) 총괄이 진행 현황 표와 5절을 고치고 PR을 올린다 → (6) 사용자가 "머지"라고 하면 `gh pr merge N --merge --delete-branch` 후 `main`을 pull해 PC를 맞춘다. 사용자에게 선택지는 묻지 않되 머지 직전에는 한 번 묻는다.
 - **관문 명령:** `powershell -ExecutionPolicy Bypass -File tools/unity/Run-UnityGate.ps1`(Compile, EditMode, PlayMode), `tools/data/Check-Data.ps1`(데이터 6종과 문서 수치 대조). 현재 EditMode 153, PlayMode 34. 빌드는 `Game/Builds/Win/SlimeMimic.exe`(미추적). 수치 데이터는 `Game/Assets/StreamingAssets/Data/*.json`(0.5초 핫리로드, 종 데이터는 `tuning.json`의 `species`).
 - **확인 못 한 것(남은 후속):** (1) 키보드·마우스 직접 플레이를 어떤 세션도 못 했다(게임 exe가 화면 제어 허용 앱 목록에 없음). 사용자가 `Game\Builds\Win\SlimeMimic.exe`로 직접 확인해야 한다. (2) 1단계: 템플릿 잔재(`SampleScene`, `TutorialInfo`, `Readme.asset`, Mobile_* 설정), `SlimeCapture.cs` 중복. (3) 2단계: 수색 중 전파 수신·핫리로드 후 AI 반영 테스트 보강, 스킬 데이터 필드 미연결, `DataStore`가 `JsonUtility`·`Debug`를 씀, 모방 해금 이해도 검사는 3단계에서 연결됨. (4) 3단계: 머리 위 아이콘 크기 작음, 11-2의 10m 윤곽선 강조 미구현, 적대 `!!`·경계 `!`·수색 아이콘은 스크린샷 없이 테스트로만 확인, `unity:unity-package-management` 스킬은 호출해 본 적 없음. (5) 문서만으로는 개발 가능성 평균이 약 8.0이 상한이라 9점은 구현·시험 플레이로 확인한다([11절](docs/기획/11-프로토타입검증계획.md)).
 - **알아 둘 환경 사실:** 이 PC에 Python이 없다(Edit 도구나 sed 사용). Windows 한글 파일 인코딩 주의(`Check-Data.ps1`은 UTF-8 BOM 유지). 스크린샷 PNG는 Git LFS다. 에이전트·세션을 열 때마다 약 7만 토큰의 고정 비용이 드니 시험용 호출을 줄이고 파일은 필요한 줄만 읽는다. 이전 PR에서 GPT 리뷰 댓글이 이미 머지된 뒤 도착하면 푸시하지 않고 사용자에게 한 줄로 알린다(Auto-fix 행은 사용자가 닫는다).
-- **다음 한 걸음:** 6단계(통합) 착수 값을 5절에 쓴다(해제 → 적대 → 수색 루프, 11절 S4·S5·S6, 11-6 지표 5판 측정, 반응표 12칸 값 조정, 한 판 완주). 이어 구현자에게 맡긴다. 6단계 끝나면 `requesting-code-review`.
+- **다음 한 걸음:** 6단계 머지 뒤 사용자가 `Game\Builds\Win\SlimeMimic.exe`로 직접 플레이해 평가한다. 총괄은 평가에서 나온 값 조정을 11-6 연결표대로 처리한다. 후속 목록은 위 "확인 못 한 것"과 진행 현황 표 비고.
 
 ### 구현 진행 현황 (7절의 일부)
 단계는 [5절](docs/기획/05-개발방식.md)의 구현 단계다. 총괄이 단계를 시작하거나 끝낼 때마다 이 표를 고치고, 완료 시 PR 번호를 적는다.
@@ -63,6 +63,6 @@
 | 3 | 버섯과 첫 모방 | 완료 (점검 8.0/10 후 렌더링 스크린샷 확인, 후속: 키보드 직접 플레이 미확인, 아이콘 크기 개선, 11-2의 10m 윤곽선 강조 미구현, 이중 수치 정리 완료) | [#58](https://github.com/tjdwns6958-a11y/slime-mimic/pull/58) |
 | 4 | 오리 | 완료 (점검 9.0/10, code-review 지적 4건 모두 nit. 후속: 오리 행동 값 tuning.json 이전, 울음 신호 시야 무관 적용 확인, 순찰 오리 왕복 균형, 포자 회복 거부 사유 구분, 키보드 직접 플레이 미확인) | [#60](https://github.com/tjdwns6958-a11y/slime-mimic/pull/60), [#61](https://github.com/tjdwns6958-a11y/slime-mimic/pull/61) |
 | 5 | 곰과 장애물 | 완료 (점검 9.5/10, 후속: 곰 행동 박힌 값(도착 판정·회전 속도 등) 문서화 또는 tuning.json 이전, S3 시험 허용오차 축소, 소음의 시야 무관 의도를 코드 주석에도, 키보드 직접 플레이 미확인) | [#62](https://github.com/tjdwns6958-a11y/slime-mimic/pull/62), [#63](https://github.com/tjdwns6958-a11y/slime-mimic/pull/63) |
-| 6 | 통합 | 구현 완료, 점검 대기 (봇 5판 지표와 S4~S6는 PR 본문, 후속: 사람 시험 플레이로 통과선 확인, `rediscoverBaseSeconds` 0.4초 체감) | PR 참조 |
+| 6 | 통합 | 완료 (점검 8.5/10, code-review nit 4건. 후속: 사람 시험 플레이로 11-6 통과선 확인, `rediscoverBaseSeconds` 0.4초 체감, 봇을 시험 어셈블리로 이전, 해제와 무관한 수색을 루프로 세는 정의 점검) | [#64](https://github.com/tjdwns6958-a11y/slime-mimic/pull/64), [#65](https://github.com/tjdwns6958-a11y/slime-mimic/pull/65) |
 
 상태 표기: 미시작 / 진행 중 / 점검 중 / 완료.
