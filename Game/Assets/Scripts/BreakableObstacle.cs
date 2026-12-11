@@ -84,6 +84,18 @@ namespace Slime
             return best;
         }
 
+        /// <summary>새 판 시작: 깬 장애물을 되살린다 (체력, 콜라이더, 모습, 표시 문구). 체크포인트 복귀에서는 부르지 않는다.</summary>
+        public void Revive()
+        {
+            Rules.Revive();
+            shake = 0f;
+            HitCount = 0;
+            if (col != null) col.enabled = true;
+            if (visual != null) { visual.gameObject.SetActive(true); visual.localPosition = visualHome; }
+            if (hp != null) hp.gameObject.SetActive(true);
+            RefreshText();
+        }
+
         void OnBroke()
         {
             if (col != null) col.enabled = false;

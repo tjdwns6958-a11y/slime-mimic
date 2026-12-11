@@ -19,6 +19,9 @@ namespace Slime
 
         public Breakable(float max) { Max = max; Current = max; }
 
+        /// <summary>체력을 가득 채워 되살린다. 새 판 시작(6단계)에서만 부른다 (체크포인트 복귀에서는 부르지 않는다).</summary>
+        public void Revive() { Current = Max; }
+
         /// <summary>피해를 준다. 받았으면 true (이미 부서졌거나 피해가 0 이하면 false).</summary>
         public bool Hit(float damage)
         {

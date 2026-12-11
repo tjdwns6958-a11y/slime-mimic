@@ -168,6 +168,7 @@ namespace Slime
             var sp = Species;
             float baseFactor = 0f;
             if (obs.InSight) baseFactor += SightFactor(obs.Distance, t);
+            // 소음은 시야와 무관하다 (의도, 02-핵심규칙 2-4): InSight가 거짓이어도 소음 반경 안이면 기본 요인에 더해진다 (S3, 울음 신호).
             if (obs.Noise != NoiseLevel.None && obs.Distance <= d.Noise.radius) baseFactor += d.Noise.ValueOf(obs.Noise);
 
             int level = d.Reactions.GetLevel(SpeciesId, obs.PlayerForm);

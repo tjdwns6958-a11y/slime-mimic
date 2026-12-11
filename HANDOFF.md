@@ -63,6 +63,6 @@
 | 3 | 버섯과 첫 모방 | 완료 (점검 8.0/10 후 렌더링 스크린샷 확인, 후속: 키보드 직접 플레이 미확인, 아이콘 크기 개선, 11-2의 10m 윤곽선 강조 미구현, 이중 수치 정리 완료) | [#58](https://github.com/tjdwns6958-a11y/slime-mimic/pull/58) |
 | 4 | 오리 | 완료 (점검 9.0/10, code-review 지적 4건 모두 nit. 후속: 오리 행동 값 tuning.json 이전, 울음 신호 시야 무관 적용 확인, 순찰 오리 왕복 균형, 포자 회복 거부 사유 구분, 키보드 직접 플레이 미확인) | [#60](https://github.com/tjdwns6958-a11y/slime-mimic/pull/60), [#61](https://github.com/tjdwns6958-a11y/slime-mimic/pull/61) |
 | 5 | 곰과 장애물 | 완료 (점검 9.5/10, 후속: 곰 행동 박힌 값(도착 판정·회전 속도 등) 문서화 또는 tuning.json 이전, S3 시험 허용오차 축소, 소음의 시야 무관 의도를 코드 주석에도, 키보드 직접 플레이 미확인) | [#62](https://github.com/tjdwns6958-a11y/slime-mimic/pull/62), [#63](https://github.com/tjdwns6958-a11y/slime-mimic/pull/63) |
-| 6 | 통합 | 미시작 | - |
+| 6 | 통합 | 구현 완료, 점검 대기 (봇 5판 지표와 S4~S6는 PR 본문, 후속: 사람 시험 플레이로 통과선 확인, `rediscoverBaseSeconds` 0.4초 체감) | PR 참조 |
 
 상태 표기: 미시작 / 진행 중 / 점검 중 / 완료.

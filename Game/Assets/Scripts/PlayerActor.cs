@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 
 namespace Slime
@@ -43,6 +44,8 @@ namespace Slime
             Controller = GetComponent<SlimeController>();
             visual = GetComponent<FormVisual>();
             Session = new GameSession(DataHotReload.Store);
+            Metrics = new RunMetrics(Session);
+            Metrics.RunEnded += OnRunEnded;
             Session.WitnessProvider = BuildWitnesses;
             Session.ReturnedToCheckpoint += OnReturned;
             Session.Machine.MimicStarted += form => visual?.SetForm(form, DataHotReload.Store.Current.Tuning.transformSeconds);
@@ -64,11 +67,42 @@ namespace Slime
             if (b.AI == null) return;   // Awake 전이면 시작 때 다시 등록된다
             byAI[b.AI] = b;
             Session.AddMonster(b.AI);
+            Metrics.Track(b.AI);
         }
 
         void OnDestroy()
         {
-            foreach (var b in monsters) if (b != null && b.AI != null) Session.Monsters.Remove(b.AI);
+            foreach (var b in monsters) if (b != null && b.AI != null) { Session.Monsters.Remove(b.AI); Metrics.Untrack(b.AI); }
+        }
+
+        /// <summary>한 판 지표 (6단계). 이벤트 구독으로만 센다.</summary>
+        public RunMetrics Metrics { get; private set; }
+        /// <summary>한 판이 끝날 때 지표를 Game/Builds/Metrics/run-*.csv에 남길까 (배치 모드의 시험에서는 끈다).</summary>
+        public static bool WriteRunCsv = true;
+
+        void OnRunEnded()
+        {
+            if (!WriteRunCsv || Application.isBatchMode) return;
+            try
+            {
+                string root = Application.isEditor ? Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Builds", "Metrics"))
+                                                   : Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Metrics"));
+                Directory.CreateDirectory(root);
+                string file = Path.Combine(root, "run-" + System.DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".csv");
+                File.WriteAllText(file, RunMetrics.CsvHeader + "\n" + Metrics.CsvLine("run") + "\n");
+            }
+            catch (System.Exception e) { Debug.LogWarning("한 판 기록을 쓰지 못했다: " + e.Message); }
+        }
+
+        /// <summary>
+        /// 새 판 시작 (종료 요약 화면에서 F1): 체크포인트로 돌아가 몬스터를 초기화하고(이해도는 유지), 깬 장애물을 되살리고, 지표를 0으로 한다.
+        /// 판 중의 F1과 사망 복귀(DebugReturn)는 5단계 그대로 깬 길을 유지한다.
+        /// </summary>
+        public void RestartRun()
+        {
+            Session.ReturnToCheckpoint();
+            foreach (var o in BreakableObstacle.All) if (o != null) o.Revive();
+            Metrics.StartRun();
         }
 
         void Update()
@@ -99,6 +133,7 @@ namespace Slime
 
             Session.Tick(dt, inRange);
             Session.CheckGoal(transform.position.z, WorldLayout.GoalZ);
+            Metrics.Tick(dt);
             Controller.CurrentSpeed = Session.CurrentSpeed;
             if (visual != null) visual.Squish = Session.Machine.IsStartingMimic;
         }
@@ -186,7 +221,7 @@ namespace Slime
         public void DebugDamage() => Session.Health.Damage(DataHotReload.Store.Current.Tuning.debugDamage);
 
         /// <summary>F1: 체크포인트 복귀 (체력 0과 같은 경로).</summary>
-        public void DebugReturn() => Session.ReturnToCheckpoint();
+        public void DebugReturn() { if (Metrics.Ended) RestartRun(); else Session.ReturnToCheckpoint(); }
 
         // ---- 연결 ----
         IEnumerable<ReleaseWitness> BuildWitnesses()
