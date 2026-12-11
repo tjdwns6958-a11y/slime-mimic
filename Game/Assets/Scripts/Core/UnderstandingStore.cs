@@ -59,6 +59,9 @@ namespace Slime
             return gained;
         }
 
+        /// <summary>이 개체를 이미 클릭했는가 (윤곽선 강조는 아직 안 클릭한 개체에만).</summary>
+        public bool HasClicked(string speciesId, string targetId) => clicked.Contains(speciesId + "/" + targetId);
+
         /// <summary>생태 발견 클릭. 거리 안이고 시야 안일 때만, 대상 한 곳당 1회.</summary>
         public bool TryClick(string speciesId, string targetId, float distance, bool inSight)
         {

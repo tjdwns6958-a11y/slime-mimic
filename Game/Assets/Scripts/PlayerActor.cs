@@ -33,6 +33,7 @@ namespace Slime
 
         readonly List<MonsterBrain> monsters = new List<MonsterBrain>();
         readonly Dictionary<MonsterAI, MonsterBrain> byAI = new Dictionary<MonsterAI, MonsterBrain>();
+        readonly Dictionary<MonsterBrain, ClickHighlight> highlights = new Dictionary<MonsterBrain, ClickHighlight>();
         readonly List<MonsterAI> inRange = new List<MonsterAI>();
         FormVisual visual;
         bool started;
@@ -46,6 +47,7 @@ namespace Slime
             Session = new GameSession(DataHotReload.Store);
             Metrics = new RunMetrics(Session);
             Metrics.RunEnded += OnRunEnded;
+            Session.Health.Died += OnDiedAfterRunEnded;   // 구독 순서가 중요: 세션 복귀와 지표 사망 집계(Ended 중이면 세지 않음)보다 뒤
             Session.WitnessProvider = BuildWitnesses;
             Session.ReturnedToCheckpoint += OnReturned;
             Session.Machine.MimicStarted += form => visual?.SetForm(form, DataHotReload.Store.Current.Tuning.transformSeconds);
@@ -64,6 +66,9 @@ namespace Slime
         {
             if (monsters.Contains(b)) return;
             monsters.Add(b);
+            var hl = b.GetComponent<ClickHighlight>();
+            if (hl == null) hl = b.gameObject.AddComponent<ClickHighlight>();   // 11-2 윤곽선 강조: 씬을 고치지 않고 런타임에 붙인다
+            highlights[b] = hl;
             if (b.AI == null) return;   // Awake 전이면 시작 때 다시 등록된다
             byAI[b.AI] = b;
             Session.AddMonster(b.AI);
@@ -79,6 +84,9 @@ namespace Slime
         public RunMetrics Metrics { get; private set; }
         /// <summary>한 판이 끝날 때 지표를 Game/Builds/Metrics/run-*.csv에 남길까 (배치 모드의 시험에서는 끈다).</summary>
         public static bool WriteRunCsv = true;
+
+        /// <summary>요약 화면(판 종료) 중에 체력이 0이 되면 새 판으로 처리한다 (복귀만 하고 요약이 동굴 위에 남는 어긋남 방지).</summary>
+        void OnDiedAfterRunEnded() { if (Metrics.Ended) RestartRun(); }
 
         void OnRunEnded()
         {
@@ -128,7 +136,9 @@ namespace Slime
                     inRange.Add(b.AI);
                     if (dist < best) { best = dist; NearestInMimicRange = b; }
                 }
-                ObserveForUnderstanding(b, dist, dt, d);
+                bool inClickSight = Session.Machine.State == SlimeState.Slime && dist <= d.Tuning.clickDistance && !MonsterBrain.Blocked(Eye, b.Eye, transform);
+                ObserveForUnderstanding(b, dist, dt, inClickSight);
+                if (highlights.TryGetValue(b, out var hl)) hl.Set(inClickSight && !Session.Understanding.HasClicked(b.speciesId, b.Id));
             }
 
             Session.Tick(dt, inRange);
@@ -138,10 +148,8 @@ namespace Slime
             if (visual != null) visual.Squish = Session.Machine.IsStartingMimic;
         }
 
-        void ObserveForUnderstanding(MonsterBrain b, float dist, float dt, GameData d)
+        void ObserveForUnderstanding(MonsterBrain b, float dist, float dt, bool seen)
         {
-            bool slime = Session.Machine.State == SlimeState.Slime;
-            bool seen = slime && dist <= d.Tuning.clickDistance && !MonsterBrain.Blocked(Eye, b.Eye, transform);
             bool outsideVigilance = dist > b.AI.Species.vigilanceRadius;
             Session.Understanding.Observe(b.speciesId, b.Id, dt, seen && outsideVigilance);
         }

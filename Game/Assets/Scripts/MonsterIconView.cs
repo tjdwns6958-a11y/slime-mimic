@@ -6,6 +6,8 @@ namespace Slime
     [RequireComponent(typeof(MonsterBrain))]
     public class MonsterIconView : MonoBehaviour
     {
+        /// <summary>글자 크기 (후속 PR: 0.08 → 0.15, 글자 높이 약 0.5m → 1.0m. 쿼터뷰에서 1080p 기준 약 25픽셀 → 50픽셀).</summary>
+        public const float IconCharacterSize = 0.15f;
         public float height = 2.1f;
         MonsterBrain brain;
         TextMesh tm;
@@ -27,8 +29,8 @@ namespace Slime
             if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             tm.font = font;
             tm.fontSize = 72;
-            tm.characterSize = 0.08f;
-            tm.anchor = TextAnchor.MiddleCenter;
+            tm.characterSize = IconCharacterSize;
+            tm.anchor = TextAnchor.LowerCenter;   // 글자가 커져도 아래 끝이 몸 위에 머물고 위로만 자란다
             tm.alignment = TextAlignment.Center;
             go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
         }

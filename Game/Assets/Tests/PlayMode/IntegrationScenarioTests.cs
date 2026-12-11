@@ -345,5 +345,28 @@ namespace Slime.Tests
             yield return null;
             Assert.IsTrue(obstacle.IsBroken, "판 중 F1: 깬 길 유지");
         }
+
+        [UnityTest]
+        public IEnumerator Dying_on_the_summary_screen_starts_a_new_run_instead_of_leaving_the_summary_over_the_cave()
+        {
+            yield return Load();
+            var obstacle = Object.FindFirstObjectByType<BreakableObstacle>();
+            actor.Session.Understanding.Add("duck", 30f);
+            obstacle.Hit(3f);
+            slime.Teleport(new Vector3(0f, 0f, WorldLayout.GoalZ + 0.5f));
+            yield return Wait(0.3f);
+            Assert.IsTrue(actor.Metrics.Ended, "판이 끝나 요약 화면");
+            actor.Session.Health.Damage(100f);   // 요약 중 사망 (몬스터 접촉 등)
+            yield return null;
+            Assert.IsFalse(actor.Metrics.Ended, "요약 중 사망 = 새 판 (요약 화면이 동굴 위에 남지 않는다)");
+            Assert.AreEqual(0, actor.Metrics.Deaths, "새 판의 사망 수는 0 (요약 중 사망이 새 판에 세지 않는다)");
+            Assert.IsFalse(actor.Session.GoalReached);
+            Assert.IsFalse(obstacle.IsBroken, "새 판: 깬 장애물이 되살아난다");
+            Assert.AreEqual(30f, actor.Session.Understanding.Get("duck"), 1e-3f, "이해도는 유지");
+            Assert.AreEqual(WorldLayout.Checkpoint.z, slime.transform.position.z, 0.1f, "시작은 동굴(체크포인트)");
+            yield return Wait(0.5f);
+            Assert.IsFalse(actor.Metrics.Ended, "동굴에서 다시 끝나지 않는다");
+            Assert.Greater(actor.Metrics.Elapsed, 0.3f, "새 판의 시간이 흐른다");
+        }
     }
 }

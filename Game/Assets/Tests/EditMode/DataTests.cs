@@ -123,6 +123,47 @@ namespace Slime.Tests
             finally { Directory.Delete(tmp, true); }
         }
 
+        // 핫리로드한 값이 AI 계산에 다음 프레임부터 반영된다 (임계값과 종 데이터 캐시 모두)
+        [Test]
+        public void HotReload_changed_values_reach_the_monster_ai_calculation_from_the_next_frame()
+        {
+            string tmp = Path.Combine(Path.GetTempPath(), "slime_hotai_" + System.Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tmp);
+            try
+            {
+                foreach (var f in Directory.GetFiles(TestData.DataDir, "*.json")) File.Copy(f, Path.Combine(tmp, Path.GetFileName(f)));
+                var store = new DataStore(tmp);
+                var ai = new MonsterAI("duck", store);
+                float susp = store.Current.Thresholds.suspicious;
+                float vig = ai.Species.vigilanceRadius;
+                float probe = susp + 2f;   // 지금은 의심 단계가 되지만 임계값이 5 오르면 평온에 머무는 양
+                ai.AddSuspicion(probe);
+                Assert.AreEqual(AlertStage.Suspicious, ai.Stage, "기준: 임계값 위의 의심도는 의심 단계");
+                ai.ResetToCalm();
+
+                string tpath = Path.Combine(tmp, "thresholds.json");
+                File.WriteAllText(tpath, File.ReadAllText(tpath).Replace("\"suspicious\": " + susp, "\"suspicious\": " + (susp + 5)));
+                File.SetLastWriteTimeUtc(tpath, File.GetLastWriteTimeUtc(tpath).AddSeconds(5));
+                string upath = Path.Combine(tmp, "tuning.json");
+                File.WriteAllText(upath, File.ReadAllText(upath).Replace("\"vigilanceRadius\": " + vig + ",", "\"vigilanceRadius\": " + (vig + 2) + ","));
+                File.SetLastWriteTimeUtc(upath, File.GetLastWriteTimeUtc(upath).AddSeconds(5));
+
+                store.Tick(0.5f);   // 변경을 발견했지만 아직 반영 전: AI는 옛 값으로 계산한다
+                ai.AddSuspicion(probe);
+                Assert.AreEqual(AlertStage.Suspicious, ai.Stage, "발견한 프레임에는 옛 임계값");
+                Assert.AreEqual(vig, ai.Species.vigilanceRadius, "발견한 프레임에는 옛 종 데이터");
+                ai.ResetToCalm();
+
+                store.Tick(0.016f);   // 다음 프레임: 새 값
+                ai.AddSuspicion(probe);
+                Assert.AreEqual(AlertStage.Calm, ai.Stage, "다음 프레임부터 새 임계값으로 계산한다");
+                Assert.AreEqual(vig + 2, ai.Species.vigilanceRadius, "다음 프레임부터 종 데이터 캐시도 새 값");
+                ai.AddSuspicion(5f);
+                Assert.AreEqual(AlertStage.Suspicious, ai.Stage, "새 임계값을 넘으면 의심");
+            }
+            finally { Directory.Delete(tmp, true); }
+        }
+
         // 핵심 키 삭제, 키 오타, 종 id 변경, 참조 끊기, 값 순서 위반: 이전 값을 유지하고 LastError를 채운다.
         [TestCase("thresholds.json", "\"hostile\": 100,", "")]
         [TestCase("thresholds.json", "\"hostile\"", "\"hostle\"")]

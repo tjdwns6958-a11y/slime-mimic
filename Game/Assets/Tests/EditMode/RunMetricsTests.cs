@@ -116,6 +116,44 @@ namespace Slime.Tests
         }
 
         [Test]
+        public void Loop_needs_the_release_hostile_individual_itself_to_search_not_a_propagated_neighbour()
+        {
+            duck.OnMimicReleased(3f, true);   // duck: 해제 목격 적대, duck2: 전파로 적대 (목격자가 아니다)
+            Assert.AreEqual(AlertStage.Hostile, duck2.Stage);
+            var away = new Observation { PlayerForm = Forms.Slime, InSight = false, Distance = 20f, HostileReleaseMet = true };
+            duck2.Tick(0.1f, away);
+            Assert.AreEqual(AlertStage.Searching, duck2.Stage);
+            Assert.AreEqual(AlertStage.Hostile, duck.Stage, "해제 목격 개체는 아직 적대");
+            Assert.IsFalse(m.LoopExperienced, "전파로 적대가 된 이웃의 수색은 루프로 세지 않는다");
+            duck.Tick(0.1f, away);
+            Assert.AreEqual(AlertStage.Searching, duck.Stage);
+            Assert.IsTrue(m.LoopExperienced, "해제 목격으로 적대가 된 바로 그 개체가 수색까지 가면 센다");
+        }
+
+        [Test]
+        public void Loop_ignores_an_individual_made_hostile_by_suspicion_while_another_one_is_release_hostile()
+        {
+            duck.OnMimicReleased(3f, true);
+            mush.AddSuspicion(100f);   // 해제와 무관한 적대
+            Assert.AreEqual(AlertStage.Hostile, mush.Stage);
+            mush.Tick(0.1f, new Observation { PlayerForm = Forms.Slime, Distance = 20f, HostileReleaseMet = true });
+            Assert.AreEqual(AlertStage.Searching, mush.Stage);
+            Assert.IsFalse(m.LoopExperienced);
+        }
+
+        [Test]
+        public void A_new_run_forgets_which_individuals_were_release_hostile()
+        {
+            duck.OnMimicReleased(3f, true);
+            s.ReturnToCheckpoint();
+            m.StartRun();
+            duck.AddSuspicion(100f);   // 새 판: 해제와 무관한 적대
+            duck.Tick(0.1f, new Observation { PlayerForm = Forms.Slime, Distance = 20f, HostileReleaseMet = true });
+            Assert.AreEqual(AlertStage.Searching, duck.Stage);
+            Assert.IsFalse(m.LoopExperienced);
+        }
+
+        [Test]
         public void Hostile_without_a_release_does_not_count_as_the_loop()
         {
             duck.AddSuspicion(100f);
