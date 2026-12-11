@@ -34,6 +34,7 @@ namespace Slime
             int si = Array.IndexOf(args, "-slimeStage");
             if (si >= 0 && si + 1 < args.Length && args[si + 1] == "4") { yield return DuckShots(actor); yield break; }
             if (si >= 0 && si + 1 < args.Length && args[si + 1] == "5") { yield return BearShots(actor); yield break; }
+            if (si >= 0 && si + 1 < args.Length && args[si + 1] == "6") { yield return SummaryShots(actor); yield break; }
             var slime = actor.Controller;
             var m = actor.Monsters.Where(b => b.speciesId == "mushroom").OrderBy(b => b.transform.position.x).ToList();
             var target = m[0];
@@ -173,6 +174,25 @@ namespace Slime
             Debug.Log("SHOT goal reached=" + actor.Session.GoalReached);
             yield return Shot("5-4-goal.png");
             Debug.Log("SHOT done health=" + actor.Session.Health.Current);
+            Application.Quit();
+        }
+
+        /// <summary>6단계 촬영: 봇이 한 판을 끝까지 가고(배속) 한 판 요약 화면을 찍는다. -slimeStage 6 [-slimeSeed N].</summary>
+        IEnumerator SummaryShots(PlayerActor actor)
+        {
+            var args = Environment.GetCommandLineArgs();
+            int seed = 1;
+            int i = Array.IndexOf(args, "-slimeSeed");
+            if (i >= 0 && i + 1 < args.Length) int.TryParse(args[i + 1], out seed);
+            actor.GetComponent<SlimeInput>().enabled = false;
+            UnityEngine.Random.InitState(seed);
+            var bot = new RunBot(actor, seed, RunBot.Quirk.None);
+            Time.timeScale = 4f;
+            yield return bot.Run();
+            Time.timeScale = 1f;
+            Debug.Log("SHOT bot ended=" + actor.Metrics.Ended + " gaveUp=" + bot.GaveUp + " csv=" + actor.Metrics.CsvLine("exe"));
+            yield return new WaitForSeconds(1f);
+            yield return Shot("6-summary.png");
             Application.Quit();
         }
 

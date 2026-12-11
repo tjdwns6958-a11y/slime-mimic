@@ -27,7 +27,7 @@ namespace Slime.Tests
         [UnityTearDown]
         public IEnumerator Unload()
         {
-            Time.timeScale = 1f;
+            Time.timeScale = 1f; Time.captureFramerate = 0;
             var s = SceneManager.GetSceneByName("Main");
             if (s.isLoaded) yield return SceneManager.UnloadSceneAsync(s);
         }
@@ -261,7 +261,7 @@ namespace Slime.Tests
             yield return Load();
             Place(bear, new Vector3(-9f, 0f, 66f), 270f);
             yield return BecomeBear();
-            Time.timeScale = 3f;
+            Time.captureFramerate = 60;   // 프레임 길이 고정: 시간 흔들림 제거 (6단계 후속)
             var d = DataHotReload.Store.Current;
             float expected = d.Noise.ValueOf(NoiseLevel.Medium) * d.Multipliers.Get(d.Reactions.GetLevel("duck", "bear")) * d.Tuning.pawNoiseSeconds;
             var log = new StringBuilder();
@@ -290,7 +290,7 @@ namespace Slime.Tests
             log.AppendLine($"S3 앞발 사용 2초 의심도 {with:0.0} (시야 밖, 소음 기대 +{expected:0.0})");
             Debug.Log(log.ToString());
             Assert.Greater(without, 0f, "감시 반경 가산은 오른다");
-            Assert.AreEqual(expected, with - without, 2.5f, "시야와 무관하게 소음만큼 더 오른다");
+            Assert.AreEqual(expected, with - without, 0.5f, "시야와 무관하게 소음만큼 더 오른다");
             Assert.IsFalse(duckPatrol.Observed.InSight);
         }
 

@@ -10,7 +10,7 @@ namespace Slime
     {
         PlayerActor actor;
         Texture2D vignette;
-        GUIStyle label, small, msg, endMsg;
+        GUIStyle label, small, msg, endMsg, summaryTitle;
 
         void Awake()
         {
@@ -106,22 +106,52 @@ namespace Slime
                 GUI.Label(new Rect(x, 298, 760, 28), SkillMessage(a.LastSkillResult, s.Machine.Form, s), msg);
             }
 
-            // 프로토타입 종료 (연출은 6단계)
-            if (s.GoalReached)
-            {
-                if (endMsg == null)
-                {
-                    endMsg = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, font = KoreanFont.Get(), alignment = TextAnchor.MiddleCenter };
-                    endMsg.normal.textColor = new Color(1f, 0.95f, 0.5f);
-                }
-                GUI.color = new Color(0f, 0f, 0f, 0.55f);
-                GUI.DrawTexture(new Rect(0, Screen.height * 0.4f, Screen.width, 90f), Texture2D.whiteTexture);
-                GUI.color = Color.white;
-                GUI.Label(new Rect(0, Screen.height * 0.4f, Screen.width, 90f), "프로토타입 한 판 종료: 곰 영역을 통과했다 (F1: 처음부터)", endMsg);
-            }
+            // 한 판 종료 요약 화면 (6단계, 11-5): 판이 끝나면 기록을 보이고 F1로 처음부터 다시 시작한다
+            if (a.Metrics != null && a.Metrics.Ended) DrawSummary(a.Metrics);
 
             GUI.Label(new Rect(x, Screen.height - 44, 1200, 24),
                 "WASD move | Left click: inspect (10m) | E mimic (4m) | Q release | F skill | F1 return | F2 +10% mushroom | F3 -10 HP | F4 duck 60%", small);
+        }
+
+        /// <summary>한 판 요약 화면의 줄들 (제목, 소요 시간, 의심 횟수, 적대 경험, 사망 수, 이해도 변화, 안내). 시험도 이 줄을 본다.</summary>
+        public static string[] SummaryLines(RunMetrics m)
+        {
+            int total = Mathf.RoundToInt(m.Elapsed);
+            string hostile = m.ReleaseHostiles > 0
+                ? "해제 적대 " + m.ReleaseHostiles + "회" + (m.LoopExperienced ? ", 수색까지 겪음" : "") + (m.RehostileAfterSearch > 0 ? ", 재적대 " + m.RehostileAfterSearch + "회" : "")
+                : "없음";
+            return new[]
+            {
+                "한 판 종료: 곰 영역을 통과했다",
+                "소요 시간   " + (total / 60) + "분 " + (total % 60).ToString("00") + "초",
+                "의심 이상 진입   " + m.SuspicionEntries + "회",
+                "적대 경험   " + hostile,
+                "사망   " + m.Deaths + "회",
+                "이해도 변화   버섯 +" + Mathf.RoundToInt(m.UnderstandingGain("mushroom")) + "%  오리 +" + Mathf.RoundToInt(m.UnderstandingGain("duck")) + "%  곰 +" + Mathf.RoundToInt(m.UnderstandingGain("bear")) + "%",
+                "F1: 처음부터 다시 시작 (이해도는 유지)",
+            };
+        }
+
+        void DrawSummary(RunMetrics m)
+        {
+            if (endMsg == null)
+            {
+                endMsg = new GUIStyle(GUI.skin.label) { fontSize = 28, font = KoreanFont.Get(), alignment = TextAnchor.MiddleLeft };
+                endMsg.normal.textColor = Color.white;
+                summaryTitle = new GUIStyle(endMsg) { fontSize = 36, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+                summaryTitle.normal.textColor = new Color(1f, 0.95f, 0.5f);
+            }
+            var lines = SummaryLines(m);
+            float w = Mathf.Min(900f, Screen.width - 40f), lineH = 48f, h = lineH * lines.Length + 40f;
+            float x0 = (Screen.width - w) * 0.5f, y0 = (Screen.height - h) * 0.5f;
+            GUI.color = new Color(0f, 0f, 0f, 0.78f);
+            GUI.DrawTexture(new Rect(x0, y0, w, h), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                var r = new Rect(x0 + 30f, y0 + 20f + lineH * i, w - 60f, lineH);
+                GUI.Label(r, lines[i], i == 0 ? summaryTitle : endMsg);
+            }
         }
 
         /// <summary>스킬 거부 안내 문구: 형태에 맞는 스킬 이름으로 보인다.</summary>
