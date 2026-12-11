@@ -10,7 +10,7 @@ namespace Slime
     {
         PlayerActor actor;
         Texture2D vignette;
-        GUIStyle label, small;
+        GUIStyle label, small, msg;
 
         void Awake()
         {
@@ -65,13 +65,40 @@ namespace Slime
             if (s.Understanding.IsUnlocked("mushroom", "spore_heal")) unlocks += " | F: spore heal";
             GUI.Label(new Rect(x, 108, 320, 22), unlocks, small);
 
+            // 오리 이해도 막대 (10/30/60/100 눈금)
+            float du = s.Understanding.Get("duck");
+            GUI.Label(new Rect(x, 134, 260, 24), "Duck understanding " + Mathf.FloorToInt(du) + "%", label);
+            var dr = new Rect(x, 160, w, 14);
+            Bar(dr, du / 100f, new Color(0.95f, 0.8f, 0.25f));
+            foreach (var p in new[] { 10f, 30f, 60f, 100f }) Tick(dr, p / 100f);
+            var duckUnlocks = s.Understanding.IsUnlocked("duck", "mimic") ? "mimic OK" : "mimic at 10%";
+            if (s.Understanding.IsUnlocked("duck", "read_dialogue")) duckUnlocks += " | read dialogue (30%)";
+            if (s.Understanding.IsUnlocked("duck", "call_signal")) duckUnlocks += " | F: call signal";
+            GUI.Label(new Rect(x, 176, 420, 22), duckUnlocks, small);
+
             // 현재 형태
             string form = s.Machine.IsStartingMimic ? "Slime (mimicking...)" : s.Machine.Form == Forms.Slime ? "Slime" : "Form: " + s.Machine.Form;
             if (s.Spore.Active) form += "  [spore heal " + s.Spore.Remaining.ToString("0.0") + "s]";
-            GUI.Label(new Rect(x, 134, 420, 24), form, label);
+            if (s.CallSignal.Active) form += "  [call signal " + s.CallSignal.Remaining.ToString("0.0") + "s]";
+            else if (s.CallSignal.CooldownRemaining > 0f && s.Machine.Form == CallSignal.FormId) form += "  [call cooldown " + s.CallSignal.CooldownRemaining.ToString("0.0") + "s]";
+            GUI.Label(new Rect(x, 202, 520, 24), form, label);
 
-            GUI.Label(new Rect(x, Screen.height - 44, 900, 24),
-                "WASD move | Left click: inspect (10m) | E mimic (4m) | Q release | F skill | F1 return | F2 +10% | F3 -10 HP", small);
+            // 스킬 거부 안내 (한글 글꼴이 필요해 OS 글꼴을 쓴다)
+            if (Time.time < a.SkillMessageUntil)
+            {
+                if (msg == null)
+                {
+                    msg = new GUIStyle(GUI.skin.label) { fontSize = 18, fontStyle = FontStyle.Bold, font = KoreanFont.Get() };
+                    msg.normal.textColor = new Color(1f, 0.9f, 0.4f);
+                }
+                string text = a.LastSkillResult == SkillResult.Locked
+                    ? "울음 신호는 오리 이해도 60%부터 쓸 수 있다 (F4: 디버그 60%)"
+                    : "울음 신호 재사용 대기 중 (" + s.CallSignal.CooldownRemaining.ToString("0.0") + "초)";
+                GUI.Label(new Rect(x, 230, 700, 28), text, msg);
+            }
+
+            GUI.Label(new Rect(x, Screen.height - 44, 1100, 24),
+                "WASD move | Left click: inspect (10m) | E mimic (4m) | Q release | F skill | F1 return | F2 +10% mushroom | F3 -10 HP | F4 duck 60%", small);
         }
 
         static void Bar(Rect r, float ratio, Color fill)

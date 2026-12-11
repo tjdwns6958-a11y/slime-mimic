@@ -31,7 +31,10 @@ namespace Slime.Tests
             slime.ReturnToCheckpoint();
         }
 
-        MonsterBrain Nearest() => actor.Monsters.OrderBy(m => Vector3.Distance(slime.transform.position, m.transform.position)).First();
+        MonsterBrain Nearest() => Mushrooms.OrderBy(m => Vector3.Distance(slime.transform.position, m.transform.position)).First();
+
+        /// <summary>구역 2 버섯만 (4단계부터 구역 3 오리도 같은 감지 대상이라 목록이 섞인다).</summary>
+        System.Collections.Generic.List<MonsterBrain> Mushrooms => actor.Monsters.Where(m => m.speciesId == "mushroom").ToList();
 
         IEnumerator MoveUntil(System.Func<bool> done, System.Func<Vector3> target, float timeout)
         {
@@ -59,10 +62,10 @@ namespace Slime.Tests
                 () => Nearest().transform.position, 20f);
 
             // 15~25초: 생태 발견 클릭 2회 (버섯 두 마리 각 1회, +5씩, 이해도 10%)
-            foreach (var m in actor.Monsters.ToList())
+            foreach (var m in Mushrooms)
                 Assert.IsTrue(actor.TryClick(m), m.Id + " 클릭 (10m 안, 시야 안)");
             Assert.AreEqual(10f, actor.Session.Understanding.Get("mushroom"), 1e-3f);
-            Assert.IsFalse(actor.TryClick(actor.Monsters[0]), "같은 대상은 한 번뿐");
+            Assert.IsFalse(actor.TryClick(Mushrooms[0]), "같은 대상은 한 번뿐");
 
             // 25~30초: 접근해 모방 시작 (4m 안), 1초 시작 동작, 변신, ❓ 이벤트
             yield return MoveUntil(() => Vector3.Distance(slime.transform.position, Nearest().transform.position) <= 3.5f,
@@ -76,7 +79,7 @@ namespace Slime.Tests
 
             Assert.AreEqual(1, actor.ScriptedQuestionCount, "첫 모방 직후 ❓ 이벤트 1회");
             yield return null;
-            var icons = actor.Monsters.Select(m => m.GetComponent<MonsterIconView>()).ToList();
+            var icons = Mushrooms.Select(m => m.GetComponent<MonsterIconView>()).ToList();
             Assert.IsTrue(icons.Any(i => i.ScriptedActive), "버섯 머리 위 ❓ 표시");
             Assert.IsTrue(actor.Monsters.All(m => m.AI.Stage == AlertStage.Calm), "❓은 의심도 규칙과 무관 (단계 변화 없음)");
 
@@ -105,8 +108,8 @@ namespace Slime.Tests
         public IEnumerator Hostile_mushroom_flees_shows_double_exclamation_and_propagates_to_the_other()
         {
             yield return Load();
-            var a = actor.Monsters[0];
-            var b = actor.Monsters[1];
+            var a = Mushrooms[0];
+            var b = Mushrooms[1];
             float d0 = Vector3.Distance(slime.transform.position, a.transform.position);
             a.AI.AddSuspicion(DataHotReload.Store.Current.Thresholds.hostile);
             Assert.AreEqual(AlertStage.Hostile, a.AI.Stage);
@@ -121,7 +124,7 @@ namespace Slime.Tests
         {
             yield return Load();
             actor.Session.Understanding.Add("mushroom", 10f);
-            slime.transform.position = actor.Monsters[0].transform.position + new Vector3(0f, 0f, -2f);
+            slime.transform.position = Mushrooms[0].transform.position + new Vector3(0f, 0f, -2f);
             yield return null;
             yield return null;
             Assert.IsTrue(actor.TryMimic());
@@ -143,7 +146,7 @@ namespace Slime.Tests
         public IEnumerator Mouse_click_picks_the_mushroom_under_the_cursor_through_the_camera()
         {
             yield return Load();
-            var target = actor.Monsters[0];
+            var target = Mushrooms[0];
             slime.transform.position = target.transform.position + new Vector3(0f, 0f, -6f);   // 6m 앞, 시야 안
             yield return null;
             var cam = Camera.main;

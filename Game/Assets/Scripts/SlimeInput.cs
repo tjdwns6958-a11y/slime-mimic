@@ -11,7 +11,7 @@ namespace Slime
 
         SlimeController controller;
         PlayerActor actor;
-        InputAction move, debugReturn, interact, mimic, release, skill1, debugUnderstanding, debugDamage;
+        InputAction move, debugReturn, interact, mimic, release, skill1, debugUnderstanding, debugDamage, debugDuck;
 
         void Awake()
         {
@@ -27,6 +27,7 @@ namespace Slime
             skill1 = map.FindAction("Skill1", false);
             debugUnderstanding = map.FindAction("DebugUnderstanding", false);
             debugDamage = map.FindAction("DebugDamage", false);
+            debugDuck = map.FindAction("DebugDuckUnderstanding", false);
         }
 
         void OnEnable()
@@ -35,7 +36,7 @@ namespace Slime
             actions.Enable();
             debugReturn.performed += OnDebugReturn;
             Hook(interact, OnInteract); Hook(mimic, OnMimic); Hook(release, OnRelease);
-            Hook(skill1, OnSkill); Hook(debugUnderstanding, OnDebugUnderstanding); Hook(debugDamage, OnDebugDamage);
+            Hook(skill1, OnSkill); Hook(debugUnderstanding, OnDebugUnderstanding); Hook(debugDamage, OnDebugDamage); Hook(debugDuck, OnDebugDuck);
         }
 
         void OnDisable()
@@ -43,7 +44,7 @@ namespace Slime
             if (actions == null) return;
             debugReturn.performed -= OnDebugReturn;
             Unhook(interact, OnInteract); Unhook(mimic, OnMimic); Unhook(release, OnRelease);
-            Unhook(skill1, OnSkill); Unhook(debugUnderstanding, OnDebugUnderstanding); Unhook(debugDamage, OnDebugDamage);
+            Unhook(skill1, OnSkill); Unhook(debugUnderstanding, OnDebugUnderstanding); Unhook(debugDamage, OnDebugDamage); Unhook(debugDuck, OnDebugDuck);
             actions.Disable();
         }
 
@@ -65,6 +66,7 @@ namespace Slime
         void OnSkill(InputAction.CallbackContext _) { if (actor != null) actor.UseSkill(); }
         void OnDebugUnderstanding(InputAction.CallbackContext _) { if (actor != null) actor.DebugAddUnderstanding(); }
         void OnDebugDamage(InputAction.CallbackContext _) { if (actor != null) actor.DebugDamage(); }
+        void OnDebugDuck(InputAction.CallbackContext _) { if (actor != null) actor.DebugDuckUnderstanding(); }
 
         void Update()
         {

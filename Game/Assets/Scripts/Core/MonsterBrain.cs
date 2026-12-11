@@ -62,7 +62,7 @@ namespace Slime
         }
 
         /// <summary>플레이어 위치와 형태, 소음으로 Observation을 만든다. others는 같은 종 다른 개체 판정용.</summary>
-        public void Sense(Transform player, string playerForm, NoiseLevel noise, IReadOnlyList<MonsterBrain> others, float dt)
+        public void Sense(Transform player, string playerForm, NoiseLevel noise, IReadOnlyList<MonsterBrain> others, float dt, bool callSignal = false)
         {
             Vector3 target = player.position + Vector3.up * 0.5f;
             bool inCave = WorldLayout.InCave(player.position);
@@ -89,6 +89,8 @@ namespace Slime
                 Noise = inCave ? NoiseLevel.None : noise,
                 OtherSameSpeciesInSight = other,
                 HostileReleaseMet = releaseMet,
+                // 울음 신호: 사용 중이고 같은 종(오리 형태 vs 오리)이 반경 안일 때 증가분 x0.5
+                GainDampened = callSignal && speciesId == playerForm && dist <= DataHotReload.Store.Current.Tuning.callSignalRadius,
             };
         }
     }
