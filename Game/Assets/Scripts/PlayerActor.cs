@@ -60,6 +60,7 @@ namespace Slime
             started = true;
             // 순서 고정: 전파는 등록 순서로 돈다 (FindObjectsByType 순서는 보장되지 않는다)
             var found = FindObjectsByType<MonsterBrain>(FindObjectsSortMode.None);
+            // 등록 순서는 MonsterBrain.TickOrder와 같은 규칙(id 순, 같으면 이름 순)이다. 둘은 함께 바꾼다.
             System.Array.Sort(found, (a, b) => { int c = string.CompareOrdinal(a.Id, b.Id); return c != 0 ? c : string.CompareOrdinal(a.name, b.name); });
             foreach (var b in found) Register(b);
         }

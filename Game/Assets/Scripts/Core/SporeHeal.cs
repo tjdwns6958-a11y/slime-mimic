@@ -6,8 +6,8 @@ namespace Slime
     /// </summary>
     public class SporeHeal
     {
-        public const string SkillId = "spore_heal";
-        public const string FormId = "mushroom";
+        public const string SkillId = "spore_heal";   // 스킬 데이터(understanding.json, 종 데이터 noiseSkills)의 skillId용
+        public const string FormId = "mushroom";   // 종 데이터 species.id용 (이 스킬을 쓰는 형태)
         readonly DataStore store;
         readonly UnderstandingStore understanding;
         readonly PlayerHealth health;

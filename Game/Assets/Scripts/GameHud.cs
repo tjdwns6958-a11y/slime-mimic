@@ -154,7 +154,7 @@ namespace Slime
             }
         }
 
-        /// <summary>스킬 거부 안내 문구: 형태에 맞는 스킬 이름으로 보인다.</summary>
+        /// <summary>스킬 거부 안내 문구: 형태에 맞는 스킬 이름으로 보인다. 새 스킬(종)을 추가하면 아래 name·unlock 분기에 형태를 더한다. 없는 형태는 "스킬"과 "더 높은 이해도"로 기본 처리된다.</summary>
         public static string SkillMessage(SkillResult r, string form, GameSession s)
         {
             string name = form == SporeHeal.FormId ? "포자 회복" : form == CallSignal.FormId ? "울음 신호" : form == PawAttack.FormId ? "앞발 공격" : "스킬";

@@ -36,7 +36,7 @@ namespace Slime
         static bool orderDirty;
         static int tickedFrame = -1;
 
-        /// <summary>켜져 있는 개체를 Tick하는 순서 (id 순, 같으면 이름 순).</summary>
+        /// <summary>켜져 있는 개체를 Tick하는 순서 (id 순, 같으면 이름 순). PlayerActor의 몬스터 등록 순서도 같은 규칙이라 둘은 함께 바꾼다.</summary>
         public static IReadOnlyList<MonsterBrain> TickOrder
         {
             get
