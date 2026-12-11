@@ -29,6 +29,16 @@
   "transformSeconds": 0.75,
   "hostileReleaseDistance": 8,
   "hostileReleaseSeconds": 3,
+  "callSignalSeconds": 5,
+  "callSignalGainScale": 0.5,
+  "callSignalRadius": 6,
+  "callSignalCooldown": 8,
+  "dialogueReadDistance": 10,
+  "duckContactRange": 0.8,
+  "duckAttackInterval": 1,
+  "flockLeaderRadius": 4,
+  "flockFollowMin": 2,
+  "flockFollowMax": 3,
   "species": [
     {
       "id": "mushroom", "shape": "capsule_hemisphere",

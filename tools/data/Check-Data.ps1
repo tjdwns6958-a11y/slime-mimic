@@ -142,6 +142,11 @@ if ($d.tuning) {
   foreach ($f in 'slimeRegenPerSecond', 'regenDelaySeconds') { Num $u $f 'tuning.json' 0 100000 | Out-Null }
   Num $u 'sporeSpeedMultiplier' 'tuning.json' 0 1 | Out-Null
   Num $u 'transformSeconds' 'tuning.json' 0.5 1 | Out-Null
+  # 4단계 오리: 울음 신호, 대화창, 접촉 공격, 무리 따라가기
+  foreach ($f in 'callSignalSeconds', 'callSignalRadius', 'dialogueReadDistance', 'duckContactRange', 'duckAttackInterval', 'flockLeaderRadius', 'flockFollowMin', 'flockFollowMax') { Num $u $f 'tuning.json' 0 100000 $true | Out-Null }
+  Num $u 'callSignalCooldown' 'tuning.json' 0 100000 | Out-Null
+  Num $u 'callSignalGainScale' 'tuning.json' 0 1 | Out-Null
+  if ($u.flockFollowMin -ge $u.flockFollowMax) { Err 'tuning.json: flockFollowMin 은 flockFollowMax 보다 작아야 합니다.' }
   $w = Num $u 'warnHealthRatio' 'tuning.json' 0 1 $true
   $fr = Num $u 'forceReleaseHealthRatio' 'tuning.json' 0 1 $true
   if ($null -ne $w -and $null -ne $fr -and $fr -ge $w) { Err 'tuning.json: forceReleaseHealthRatio 는 warnHealthRatio 보다 작아야 합니다.' }

@@ -20,6 +20,8 @@ namespace Slime
         public bool OtherSameSpeciesInSight;
         /// <summary>종별 적대 해제 조건(거리, 시간, 시야)을 충족했는가. 적대 → 수색 전환 신호.</summary>
         public bool HostileReleaseMet;
+        /// <summary>울음 신호의 영향 아래인가 (4-7): 의심도 증가분(기본 요인 x 배율 + 가산)에 callSignalGainScale을 곱한다. 자연 감소는 그대로.</summary>
+        public bool GainDampened;
     }
 
     /// <summary>
@@ -178,7 +180,9 @@ namespace Slime
             // 단독 가중 가산: 같은 종 형태이고 시야 안에 플레이어 외 같은 종이 없을 때
             if (sp.loneSuspicionWeight && sameSpeciesForm && obs.InSight && !obs.OtherSameSpeciesInSight) bonus += t.loneBonus;
 
-            return baseFactor * d.Multipliers.Get(level) + bonus - t.naturalDecay;
+            float gain = baseFactor * d.Multipliers.Get(level) + bonus;
+            if (obs.GainDampened) gain *= d.Tuning.callSignalGainScale;
+            return gain - t.naturalDecay;
         }
 
         static float SightFactor(float distance, Thresholds t)

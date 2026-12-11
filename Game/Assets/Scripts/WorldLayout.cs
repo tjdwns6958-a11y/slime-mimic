@@ -21,6 +21,24 @@ namespace Slime
         /// <summary>몬스터가 돌아다니는 범위: 구역 2 안, 동굴 쪽으로는 들어오지 않는다 (4-8: 몬스터는 동굴에 못 들어온다).</summary>
         public const float MonsterMinZ = 13f, MonsterMaxZ = 35f, MonsterHalfX = 9f;
 
+        // ---- 4단계 오리 (구역 3, 중심 (0,0,52), 구현 중 정한 값은 05-개발방식.md 4단계 착수 값에 기록) ----
+        /// <summary>호수 앞 무리 3마리 시작 위치 (서쪽, 서로 6m 안). 첫 마리가 리더.</summary>
+        public static readonly Vector3[] DuckFlockSpawns = { new Vector3(-6.5f, 0f, 52f), new Vector3(-5f, 0f, 50.3f), new Vector3(-5f, 0f, 53.7f) };
+        /// <summary>리더가 배회하는 중심 (호수 앞).</summary>
+        public static readonly Vector3 DuckFlockHome = new Vector3(-5.5f, 0f, 52f);
+        /// <summary>구역 3 끝에서 무리를 떠나 순찰하는 오리 1마리의 왕복 양끝 (z 방향 짧은 직선).</summary>
+        public static readonly Vector3 DuckPatrolA = new Vector3(1.2f, 0f, 60.5f), DuckPatrolB = new Vector3(1.2f, 0f, 58f);
+        /// <summary>길목(x=0 근처 직선)의 B 구간(무리 안, 안전)과 A 구간(무리 시야가 수풀에 막힘, 순찰 오리만 봄).</summary>
+        public static readonly Vector3 PathSectionB = new Vector3(-1.5f, 0f, 52f), PathSectionA = new Vector3(0f, 0f, 56.5f);
+        /// <summary>A 구간 쪽 무리 시야를 막는 수풀 (낮은 상자, 높이 1.2m, 길쭉한 쪽이 (1,-1) 방향).</summary>
+        public static readonly Vector3 BushCenter = new Vector3(-2.5f, 0.6f, 54.6f);
+        public static readonly Vector3 BushScale = new Vector3(5f, 1.2f, 0.8f);
+        public const float BushYaw = 45f;
+        /// <summary>호수 (표시만, 충돌 없음).</summary>
+        public static readonly Vector3 LakeCenter = new Vector3(-8.8f, 0.025f, 52f), LakeScale = new Vector3(2.4f, 0.05f, 10f);
+        /// <summary>오리가 돌아다니는 범위: 구역 3 안 (호수 쪽 x -7.5까지, 동굴·곰 쪽 경계 안쪽).</summary>
+        public const float DuckMinX = -7.5f, DuckMaxX = 9f, DuckMinZ = 43f, DuckMaxZ = 61f;
+
         /// <summary>동굴 안인가. 동굴 안에서는 의심도가 쌓이지 않는다 (4-8 체크포인트 규칙).</summary>
         public static bool InCave(Vector3 p) => Mathf.Abs(p.x) < CaveHalfWidth && p.z > CaveZMin && p.z < CaveZMax;
 

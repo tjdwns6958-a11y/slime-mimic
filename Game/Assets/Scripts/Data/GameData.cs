@@ -68,6 +68,9 @@ namespace Slime
             Require(Tuning.sporeHealPerSecond > 0f && Tuning.sporeHealSeconds > 0f && Tuning.sporeSpeedMultiplier >= 0f && Tuning.sporeSpeedMultiplier <= 1f, "tuning", "sporeHealPerSecond, sporeHealSeconds 는 양수, sporeSpeedMultiplier 는 0~1 이어야 한다");
             Require(Tuning.transformSeconds >= 0.5f && Tuning.transformSeconds <= 1f, "tuning", "transformSeconds 는 0.5~1초 (착수 값)");
             Require(Tuning.hostileReleaseDistance > 0f && Tuning.hostileReleaseSeconds > 0f, "tuning", "hostileReleaseDistance, hostileReleaseSeconds 는 양수여야 한다");
+            Require(Tuning.callSignalSeconds > 0f && Tuning.callSignalCooldown >= 0f && Tuning.callSignalRadius > 0f && Tuning.callSignalGainScale >= 0f && Tuning.callSignalGainScale <= 1f, "tuning", "callSignalSeconds, callSignalRadius 는 양수, callSignalCooldown 은 0 이상, callSignalGainScale 은 0~1 이어야 한다");
+            Require(Tuning.dialogueReadDistance > 0f && Tuning.duckContactRange > 0f && Tuning.duckAttackInterval > 0f, "tuning", "dialogueReadDistance, duckContactRange, duckAttackInterval 은 양수여야 한다");
+            Require(Tuning.flockLeaderRadius > 0f && Tuning.flockFollowMin > 0f && Tuning.flockFollowMin < Tuning.flockFollowMax, "tuning", "flockLeaderRadius 는 양수, 0 < flockFollowMin < flockFollowMax 여야 한다");
             var ids = new HashSet<string>();
             foreach (var sp in Tuning.species)
             {

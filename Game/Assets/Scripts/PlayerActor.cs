@@ -18,6 +18,11 @@ namespace Slime
         public NoiseLevel Noise = NoiseLevel.None;
         /// <summary>포자 회복 표시용 재질 (씬 생성기가 채운다).</summary>
         public Material sporeMaterial;
+        /// <summary>울음 신호 표시용 재질 (씬 생성기가 채운다).</summary>
+        public Material callMaterial;
+        /// <summary>마지막 스킬 사용 결과와 거부 안내 문구를 보이는 시각 (HUD가 본다).</summary>
+        public SkillResult LastSkillResult { get; private set; } = SkillResult.Used;
+        public float SkillMessageUntil { get; private set; }
         /// <summary>마지막으로 시작한 모방 범위 안 몬스터 수와 가장 가까운 개체 (HUD와 시험이 본다).</summary>
         public MonsterBrain NearestInMimicRange { get; private set; }
 
@@ -70,6 +75,9 @@ namespace Slime
             var d = DataHotReload.Store.Current;
             float dt = Time.deltaTime;
             string form = Session.Machine.Form;
+            // 소음 슬롯: 직접 지정한 값과 스킬이 내는 소음 중 큰 쪽
+            var noise = (NoiseLevel)Mathf.Max((int)Noise, (int)Session.CurrentNoise);
+            bool callSignal = Session.CallSignal.Active;
 
             inRange.Clear();
             NearestInMimicRange = null;
@@ -77,7 +85,7 @@ namespace Slime
             foreach (var b in monsters)
             {
                 if (b == null || b.AI == null) continue;
-                b.Sense(transform, form, Noise, monsters, dt);
+                b.Sense(transform, form, noise, monsters, dt, callSignal);
                 float dist = Vector3.Distance(transform.position, b.transform.position);
                 if (dist <= d.Tuning.mimicRange)
                 {
@@ -135,16 +143,26 @@ namespace Slime
         /// <summary>Q: 모방 해제 (목격자 처리 포함).</summary>
         public bool ReleaseMimic() => Session.Release(false);
 
-        /// <summary>F: 버섯 포자 회복.</summary>
+        /// <summary>F: 현재 형태의 스킬 (버섯 포자 회복, 오리 울음 신호). 거부되면 사유를 HUD 안내용으로 남긴다.</summary>
         public bool UseSkill()
         {
-            bool ok = Session.TryUseSkill();
-            if (ok) SporePuff.Spawn(transform.position + Vector3.up * 0.8f, sporeMaterial, 1.2f);   // 포자 회복 표시
-            return ok;
+            var r = Session.UseSkill();
+            LastSkillResult = r;
+            if (r == SkillResult.Used)
+            {
+                if (Session.Machine.Form == CallSignal.FormId) SporePuff.Spawn(transform.position + Vector3.up * 0.9f, callMaterial != null ? callMaterial : sporeMaterial, 3f);   // 울음 신호 표시
+                else SporePuff.Spawn(transform.position + Vector3.up * 0.8f, sporeMaterial, 1.2f);   // 포자 회복 표시
+            }
+            else if (r == SkillResult.Locked || r == SkillResult.Cooldown) SkillMessageUntil = Time.time + 2.5f;
+            return r == SkillResult.Used;
         }
 
         /// <summary>F2: 버섯 이해도 +10 (디버그).</summary>
         public void DebugAddUnderstanding() => Session.Understanding.Add("mushroom", DataHotReload.Store.Current.Tuning.debugUnderstandingGain);
+
+        /// <summary>F4: 오리 이해도를 60%로 (디버그, 4-8의 디버그 이해도). 이미 60% 이상이면 그대로.</summary>
+        public const float DebugDuckTarget = 60f;
+        public void DebugDuckUnderstanding() => Session.Understanding.Add("duck", Mathf.Max(0f, DebugDuckTarget - Session.Understanding.Get("duck")));
 
         /// <summary>F3: 피해 10 (디버그, 3단계에는 피해원이 없다).</summary>
         public void DebugDamage() => Session.Health.Damage(DataHotReload.Store.Current.Tuning.debugDamage);

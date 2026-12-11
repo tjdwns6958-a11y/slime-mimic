@@ -182,6 +182,13 @@ namespace Slime
         public float SightAngle(Thresholds t) => sightAngle > 0f ? sightAngle : t.sightAngleDegrees;
         /// <summary>시야 거리(m). 종 값이 우선이고 0 이하면 thresholds 기본값.</summary>
         public float SightRange(Thresholds t) => sightDistance > 0f ? sightDistance : t.sightFarDistance;
+        /// <summary>스킬의 소음 등급 (noiseSkills에서 찾는다, 없으면 None).</summary>
+        public NoiseLevel SkillNoise(string skillId)
+        {
+            if (noiseSkills != null)
+                foreach (var n in noiseSkills) if (n.skillId == skillId) return NoiseTable.Parse(n.noise);
+            return NoiseLevel.None;
+        }
         public float CalmHold(Thresholds t) => calmHoldOverride >= 0f ? calmHoldOverride : t.calmHoldSeconds;
         public float SearchTime(Thresholds t) => searchOverride >= 0f ? searchOverride : t.searchSeconds;
     }
@@ -198,6 +205,10 @@ namespace Slime
         public float slimeRegenPerSecond, regenDelaySeconds, debugDamage, debugUnderstandingGain;
         public float sporeHealPerSecond, sporeHealSeconds, sporeSpeedMultiplier;
         public float transformSeconds, hostileReleaseDistance, hostileReleaseSeconds;
+        // 4단계 오리 (착수 값 2026-12-11, 임시)
+        public float callSignalSeconds, callSignalGainScale, callSignalRadius, callSignalCooldown;
+        public float dialogueReadDistance, duckContactRange, duckAttackInterval;
+        public float flockLeaderRadius, flockFollowMin, flockFollowMax;
         public SpeciesData[] species;
     }
 }

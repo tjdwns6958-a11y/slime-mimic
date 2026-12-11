@@ -66,11 +66,16 @@ public static class SlimeSceneBuilder
         var visual = slime.AddComponent<FormVisual>();
         visual.slimeBody = body.transform;
         visual.mushroomBody = mushForm;
-        slime.AddComponent<PlayerActor>().sporeMaterial = Mat("Spore", new Color(0.8f, 1f, 0.6f));
+        var duckForm = BuildDuckForm(slime.transform, "DuckForm", Mat("DuckBody", new Color(0.97f, 0.88f, 0.35f)), Mat("DuckBeak", new Color(0.95f, 0.5f, 0.1f)));
+        visual.duckBody = duckForm;
+        var actorComp = slime.AddComponent<PlayerActor>();
+        actorComp.sporeMaterial = Mat("Spore", new Color(0.8f, 1f, 0.6f));
+        actorComp.callMaterial = Mat("CallSignal", new Color(1f, 0.9f, 0.4f));
         var input = slime.AddComponent<SlimeInput>();
         input.actions = actions;
 
         BuildMushrooms();
+        BuildDucks();
         new GameObject("HUD").AddComponent<GameHud>();
 
         BuildCamera(slime.transform);
@@ -102,6 +107,83 @@ public static class SlimeSceneBuilder
         Object.DestroyImmediate(c.GetComponent<Collider>());
         c.GetComponent<Renderer>().sharedMaterial = cap;
         return root;
+    }
+
+    /// <summary>오리 형태 = 몸(눕힌 캡슐) + 머리(캡슐) + 부리(상자). 원점(발)에서 +Z가 앞이다. 플레이어 형태와 몬스터가 함께 쓴다.</summary>
+    static Transform BuildDuckForm(Transform parent, string name, Material body, Material beak)
+    {
+        var root = new GameObject(name).transform;
+        root.SetParent(parent, false);
+        var b = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        b.name = "Body";
+        b.transform.SetParent(root, false);
+        b.transform.localPosition = new Vector3(0f, 0.38f, 0f);
+        b.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        b.transform.localScale = new Vector3(0.5f, 0.4f, 0.5f);
+        Object.DestroyImmediate(b.GetComponent<Collider>());
+        b.GetComponent<Renderer>().sharedMaterial = body;
+        var h = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        h.name = "Head";
+        h.transform.SetParent(root, false);
+        h.transform.localPosition = new Vector3(0f, 0.78f, 0.3f);
+        h.transform.localScale = new Vector3(0.3f, 0.2f, 0.3f);
+        Object.DestroyImmediate(h.GetComponent<Collider>());
+        h.GetComponent<Renderer>().sharedMaterial = body;
+        var k = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        k.name = "Beak";
+        k.transform.SetParent(root, false);
+        k.transform.localPosition = new Vector3(0f, 0.74f, 0.5f);
+        k.transform.localScale = new Vector3(0.14f, 0.06f, 0.2f);
+        Object.DestroyImmediate(k.GetComponent<Collider>());
+        k.GetComponent<Renderer>().sharedMaterial = beak;
+        return root;
+    }
+
+    /// <summary>구역 3 오리 지대: 호수, 수풀(레이캐스트를 막는 낮은 장애물), 오리 4마리 (무리 3 + 순찰 1).</summary>
+    static void BuildDucks()
+    {
+        var body = Mat("DuckBody", new Color(0.97f, 0.88f, 0.35f));
+        var beak = Mat("DuckBeak", new Color(0.95f, 0.5f, 0.1f));
+        var bubble = MatUnlit("DialogueBubble", new Color(0.08f, 0.08f, 0.12f));
+
+        var lake = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        lake.name = "Lake";
+        lake.transform.position = WorldLayout.LakeCenter;
+        lake.transform.localScale = WorldLayout.LakeScale;
+        Object.DestroyImmediate(lake.GetComponent<Collider>());
+        lake.GetComponent<Renderer>().sharedMaterial = Mat("Lake", new Color(0.2f, 0.45f, 0.8f));
+
+        var bush = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        bush.name = "Bush";   // 콜라이더를 남겨 시야 레이캐스트를 막는다
+        bush.transform.SetPositionAndRotation(WorldLayout.BushCenter, Quaternion.Euler(0f, WorldLayout.BushYaw, 0f));
+        bush.transform.localScale = WorldLayout.BushScale;
+        bush.GetComponent<Renderer>().sharedMaterial = Mat("Bush", new Color(0.15f, 0.45f, 0.18f));
+
+        for (int i = 0; i < WorldLayout.DuckFlockSpawns.Length; i++)
+        {
+            var go = NewDuck("Duck_" + (i + 1), WorldLayout.DuckFlockSpawns[i], body, beak, bubble);
+            var db = go.AddComponent<DuckBehavior>();
+            db.flockId = 0; db.order = i; db.flockHome = WorldLayout.DuckFlockHome;
+        }
+        var patrol = NewDuck("Duck_Patrol", WorldLayout.DuckPatrolA, body, beak, bubble);
+        var pb = patrol.AddComponent<DuckBehavior>();
+        pb.flockId = -1; pb.patrol = true; pb.patrolA = WorldLayout.DuckPatrolA; pb.patrolB = WorldLayout.DuckPatrolB;
+    }
+
+    static GameObject NewDuck(string name, Vector3 pos, Material body, Material beak, Material bubble)
+    {
+        var go = new GameObject(name);
+        go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, 90f, 0f));   // 서쪽 호수 반대(+X, 길목)를 본다
+        BuildDuckForm(go.transform, "Form", body, beak);
+        var brain = go.AddComponent<MonsterBrain>();
+        brain.speciesId = "duck";
+        brain.individualId = name.ToLowerInvariant();
+        var icon = go.AddComponent<MonsterIconView>();
+        icon.height = 1.7f;
+        var dlg = go.AddComponent<DuckDialogueView>();
+        dlg.height = 2.4f;
+        dlg.bubbleMaterial = bubble;
+        return go;
     }
 
     static void BuildMushrooms()
@@ -198,6 +280,20 @@ public static class SlimeSceneBuilder
         return m;
     }
 
+    static Material MatUnlit(string name, Color c)
+    {
+        string path = $"{MatDir}/{name}.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null)
+        {
+            m = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            AssetDatabase.CreateAsset(m, path);
+        }
+        m.SetColor("_BaseColor", c);
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
     static InputActionAsset BuildInputActions()
     {
         var asset = ScriptableObject.CreateInstance<InputActionAsset>();
@@ -218,6 +314,7 @@ public static class SlimeSceneBuilder
         map.AddAction("DebugReturn", InputActionType.Button, "<Keyboard>/f1");
         map.AddAction("DebugUnderstanding", InputActionType.Button, "<Keyboard>/f2");
         map.AddAction("DebugDamage", InputActionType.Button, "<Keyboard>/f3");
+        map.AddAction("DebugDuckUnderstanding", InputActionType.Button, "<Keyboard>/f4");
 
         File.WriteAllText(ActionsPath, asset.ToJson());
         Object.DestroyImmediate(asset);

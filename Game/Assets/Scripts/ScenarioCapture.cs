@@ -30,8 +30,11 @@ namespace Slime
             Directory.CreateDirectory(dir);
             yield return new WaitForSeconds(1f);
             var actor = FindFirstObjectByType<PlayerActor>();
+            var args = Environment.GetCommandLineArgs();
+            int si = Array.IndexOf(args, "-slimeStage");
+            if (si >= 0 && si + 1 < args.Length && args[si + 1] == "4") { yield return DuckShots(actor); yield break; }
             var slime = actor.Controller;
-            var m = actor.Monsters.OrderBy(b => b.transform.position.x).ToList();
+            var m = actor.Monsters.Where(b => b.speciesId == "mushroom").OrderBy(b => b.transform.position.x).ToList();
             var target = m[0];
 
             // 1) 평온: 버섯 6m 앞, 머리 위 표시와 HUD
@@ -42,7 +45,7 @@ namespace Slime
             yield return Shot("1-calm-hud.png");
 
             // 2) 클릭 2회 → 접근 → E → 변신 직후 ❓
-            foreach (var b in actor.Monsters) actor.TryClick(b);
+            foreach (var b in m) actor.TryClick(b);
             slime.Teleport(target.transform.position + new Vector3(0f, 0f, -3f));
             yield return null;
             Debug.Log("SHOT mimic start=" + actor.TryMimic() + " understanding=" + actor.Session.Understanding.Get("mushroom"));
@@ -58,6 +61,53 @@ namespace Slime
             yield return new WaitForSeconds(0.5f);
             yield return Shot("3-vignette-spore.png");
 
+            Debug.Log("SHOT done health=" + actor.Session.Health.Current);
+            Application.Quit();
+        }
+
+        /// <summary>4단계 구역 3 촬영: 무리 안(B 구간) → 단독 구간(A 구간) → 대화창(의심 문구). -slimeStage 4 일 때.</summary>
+        IEnumerator DuckShots(PlayerActor actor)
+        {
+            var slime = actor.Controller;
+            var ducks = actor.Monsters.Where(b => b.speciesId == "duck").ToList();
+            var leader = ducks.First(b => b.name == "Duck_1");
+            actor.Session.Understanding.Add("duck", 10f);   // 모방 가능, 대화창은 아직 안 보인다 (30% 미만)
+
+            // 오리 형태가 될 때까지: 무리 뒤쪽에서 모방을 시도한다 (오리가 의심해 취소되면 평온으로 돌리고 다시)
+            float giveUp = Time.time + 30f;
+            while (actor.Session.Machine.Form != "duck" && Time.time < giveUp)
+            {
+                foreach (var b in ducks) b.AI.ResetToCalm();
+                slime.Teleport(leader.transform.position + new Vector3(-2f, 0f, 0f));
+                yield return null;
+                actor.TryMimic();
+                float t = 0f;
+                while (actor.Session.Machine.Form != "duck" && t < 1.4f) { yield return null; t += Time.deltaTime; }
+            }
+            Debug.Log("SHOT duck form=" + actor.Session.Machine.Form);
+            foreach (var b in ducks) b.AI.ResetToCalm();
+
+            // 1) 무리 안 (B 구간)
+            slime.Teleport(WorldLayout.PathSectionB);
+            yield return new WaitForSeconds(2.5f);
+            Debug.Log("SHOT B stages=" + string.Join(",", ducks.Select(b => b.Id + ":" + b.AI.Stage + ":" + b.AI.Suspicion.ToString("0"))));
+            yield return Shot("4-1-flock-section-B.png");
+
+            // 2) 단독 구간 (A 구간): 이해도 60% (F4)로 대화창과 울음 신호를 쓸 수 있다
+            actor.DebugDuckUnderstanding();
+            slime.Teleport(WorldLayout.PathSectionA);
+            yield return new WaitForSeconds(3.5f);
+            var patrol = ducks.First(b => b.name == "Duck_Patrol");
+            Debug.Log("SHOT A patrol stage=" + patrol.AI.Stage + " suspicion=" + patrol.AI.Suspicion.ToString("0"));
+            yield return Shot("4-2-alone-section-A.png");
+
+            // 3) 대화창: 순찰 오리가 의심 단계가 되면 문구가 바뀐다
+            float wait = Time.time + 6f;
+            while (patrol.AI.Stage == AlertStage.Calm && Time.time < wait) yield return null;
+            if (patrol.AI.Stage == AlertStage.Calm) { patrol.AI.AddSuspicion(35f); Debug.Log("SHOT 순찰 오리가 플레이어를 보는 방향이 아니라 의심 단계 촬영을 위해 의심도 35를 직접 더함"); }
+            yield return new WaitForSeconds(0.4f);
+            Debug.Log("SHOT dialogue stage=" + patrol.AI.Stage + " text=" + patrol.GetComponent<DuckDialogueView>().CurrentText + " visible=" + patrol.GetComponent<DuckDialogueView>().Visible);
+            yield return Shot("4-3-dialogue.png");
             Debug.Log("SHOT done health=" + actor.Session.Health.Current);
             Application.Quit();
         }
