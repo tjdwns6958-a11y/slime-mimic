@@ -29,7 +29,40 @@ namespace Slime
             release = new HostileReleaseTracker();
         }
 
-        void Update() => AI.Tick(Time.deltaTime, Observed);
+        // ---- 처리 순서 고정 (후속 PR 2) ----
+        // 유니티는 같은 컴포넌트끼리의 Update 순서를 보장하지 않는다. 한 프레임에 여러 개체가 전파를 주고받으면 순서에 따라 의심 진입 수가 판마다 달라졌다.
+        // 그래서 개체마다 따로 Tick하지 않고, 그 프레임에 처음 Update된 개체가 id 순서로 모두 Tick한다.
+        static readonly List<MonsterBrain> active = new List<MonsterBrain>();
+        static bool orderDirty;
+        static int tickedFrame = -1;
+
+        /// <summary>켜져 있는 개체를 Tick하는 순서 (id 순, 같으면 이름 순).</summary>
+        public static IReadOnlyList<MonsterBrain> TickOrder
+        {
+            get
+            {
+                if (orderDirty) { active.Sort(CompareById); orderDirty = false; }
+                return active;
+            }
+        }
+
+        static int CompareById(MonsterBrain a, MonsterBrain b)
+        {
+            int c = string.CompareOrdinal(a.Id, b.Id);
+            return c != 0 ? c : string.CompareOrdinal(a.name, b.name);
+        }
+
+        void OnEnable() { active.Add(this); orderDirty = true; }
+        void OnDisable() { active.Remove(this); }
+
+        void Update()
+        {
+            if (tickedFrame == Time.frameCount) return;
+            tickedFrame = Time.frameCount;
+            float dt = Time.deltaTime;
+            var order = TickOrder;
+            for (int i = 0; i < order.Count; i++) if (order[i].AI != null) order[i].AI.Tick(dt, order[i].Observed);
+        }
 
         /// <summary>체크포인트 복귀 때 호출 (추적 시간 초기화).</summary>
         public void ResetSenses() { release?.Reset(); Observed = default; }

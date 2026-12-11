@@ -156,6 +156,15 @@ namespace Slime
         public UnderstandingTable[] tables;
 
         public UnderstandingTable Get(string id) => tables == null ? null : tables.FirstOrDefault(t => t.id == id);
+
+        /// <summary>종의 표에서 해금 이름이 풀리는 이해도(%). 표나 항목이 없으면 -1.</summary>
+        public float UnlockPercent(string tableId, string unlock)
+        {
+            var t = Get(tableId);
+            if (t == null || t.entries == null) return -1f;
+            foreach (var e in t.entries) if (e.unlock == unlock) return e.percent;
+            return -1f;
+        }
     }
 
     // ---- tuning.json: 수치 조정표와 종 데이터 (11-8 스키마) ----

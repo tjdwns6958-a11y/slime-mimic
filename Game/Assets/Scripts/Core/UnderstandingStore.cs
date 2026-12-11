@@ -30,6 +30,13 @@ namespace Slime
 
         public bool IsUnlocked(string speciesId, string unlock) => unlocked.Contains(speciesId + ":" + unlock);
 
+        /// <summary>해금 이름이 풀리는 이해도(%)를 understanding.json 표에서 읽는다. 없으면 -1.</summary>
+        public float UnlockPercent(string speciesId, string unlock)
+        {
+            var sp = store.Current.GetSpecies(speciesId);
+            return sp == null ? -1f : store.Current.Understanding.UnlockPercent(sp.understandingTableId, unlock);
+        }
+
         /// <summary>모방 가능: 이해도가 tuning의 mimicUnlockPercent 이상.</summary>
         public bool CanMimic(string speciesId) => Get(speciesId) + Eps >= store.Current.Tuning.mimicUnlockPercent;
 

@@ -93,13 +93,15 @@ namespace Slime
             return Machine.TryBeginMimic(nearest.SpeciesId, inRange);
         }
 
-        /// <summary>현재 소음 (스킬이 내는 소음 슬롯). 울음 신호(작음)나 앞발 공격(중간) 사용 중에만 있고 둘이 겹치면 큰 쪽이다.</summary>
+        /// <summary>현재 소음 (스킬이 내는 소음 슬롯). 스킬 사용 중에만 있고 값은 종 데이터(noiseSkills)에서 읽는다: 울음 신호(작음), 앞발 공격(중간), 포자 회복(없음). 겹치면 큰 쪽이다.</summary>
         public NoiseLevel CurrentNoise
         {
             get
             {
-                var a = CallSignal.Noise; var b = Paw.Noise;
-                return (int)a >= (int)b ? a : b;
+                var n = CallSignal.Noise;
+                if ((int)Paw.Noise > (int)n) n = Paw.Noise;
+                if ((int)Spore.Noise > (int)n) n = Spore.Noise;
+                return n;
             }
         }
 
@@ -109,8 +111,8 @@ namespace Slime
             if (Machine.State != SlimeState.Mimicking) return SkillResult.NotMimicking;
             switch (Machine.Form)
             {
-                case "mushroom":
-                    return Spore.TryStart("mushroom");
+                case SporeHeal.FormId:
+                    return Spore.TryStart(Machine.Form);
                 case CallSignal.FormId:
                     return CallSignal.TryStart(Machine.Form);
                 case PawAttack.FormId:

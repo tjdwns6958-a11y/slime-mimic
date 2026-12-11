@@ -157,14 +157,23 @@ namespace Slime
         /// <summary>스킬 거부 안내 문구: 형태에 맞는 스킬 이름으로 보인다.</summary>
         public static string SkillMessage(SkillResult r, string form, GameSession s)
         {
-            string name = form == "mushroom" ? "포자 회복" : form == CallSignal.FormId ? "울음 신호" : form == PawAttack.FormId ? "앞발 공격" : "스킬";
+            string name = form == SporeHeal.FormId ? "포자 회복" : form == CallSignal.FormId ? "울음 신호" : form == PawAttack.FormId ? "앞발 공격" : "스킬";
             if (r == SkillResult.Locked)
             {
-                string unlock = form == "mushroom" ? "버섯 이해도 10%" : form == CallSignal.FormId ? "오리 이해도 60% (F4: 디버그 60%)" : form == PawAttack.FormId ? "곰 이해도 10%" : "더 높은 이해도";
+                // 해금 이해도는 understanding.json 표에서 읽는다 (값이 바뀌면 문구도 따라온다)
+                string unlock = form == SporeHeal.FormId ? "버섯 이해도 " + Pct(s, form, SporeHeal.SkillId)
+                    : form == CallSignal.FormId ? "오리 이해도 " + Pct(s, form, CallSignal.SkillId) + " (F4: 디버그 " + Pct(s, form, CallSignal.SkillId) + ")"
+                    : form == PawAttack.FormId ? "곰 이해도 " + Pct(s, form, PawAttack.SkillId) : "더 높은 이해도";
                 return name + "은(는) " + unlock + "부터 쓸 수 있다";
             }
             float cd = form == PawAttack.FormId ? s.Paw.CooldownRemaining : s.CallSignal.CooldownRemaining;
             return name + " 재사용 대기 중 (" + cd.ToString("0.0") + "초)";
+        }
+
+        static string Pct(GameSession s, string species, string skillId)
+        {
+            float p = s.Understanding.UnlockPercent(species, skillId);
+            return p < 0f ? "?" : p.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
         }
 
         static void Bar(Rect r, float ratio, Color fill)
