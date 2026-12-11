@@ -58,7 +58,10 @@ namespace Slime
         void Start()
         {
             started = true;
-            foreach (var b in FindObjectsByType<MonsterBrain>(FindObjectsSortMode.None)) Register(b);
+            // 순서 고정: 전파는 등록 순서로 돈다 (FindObjectsByType 순서는 보장되지 않는다)
+            var found = FindObjectsByType<MonsterBrain>(FindObjectsSortMode.None);
+            System.Array.Sort(found, (a, b) => { int c = string.CompareOrdinal(a.Id, b.Id); return c != 0 ? c : string.CompareOrdinal(a.name, b.name); });
+            foreach (var b in found) Register(b);
         }
 
         /// <summary>몬스터를 감지와 규칙 대상에 등록한다 (이미 등록돼 있으면 무시).</summary>
@@ -222,7 +225,14 @@ namespace Slime
         public void DebugAddUnderstanding() => Session.Understanding.Add("mushroom", DataHotReload.Store.Current.Tuning.debugUnderstandingGain);
 
         /// <summary>F4: 오리 이해도를 60%로 (디버그, 4-8의 디버그 이해도). 이미 60% 이상이면 그대로.</summary>
-        public const float DebugDuckTarget = 60f;
+        public float DebugDuckTarget
+        {
+            get
+            {
+                float p = Session.Understanding.UnlockPercent(CallSignal.FormId, CallSignal.SkillId);   // 울음 신호 해금 이해도 (understanding.json)
+                return p < 0f ? 60f : p;
+            }
+        }
         public void DebugDuckUnderstanding() => Session.Understanding.Add("duck", Mathf.Max(0f, DebugDuckTarget - Session.Understanding.Get("duck")));
 
         /// <summary>F3: 피해 10 (디버그, 3단계에는 피해원이 없다).</summary>

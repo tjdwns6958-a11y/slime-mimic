@@ -3,12 +3,11 @@ using System.IO;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using UnityEngine;
 
 namespace Slime
 {
     /// <summary>수치 데이터 여섯 파일(StreamingAssets/Data)을 읽은 결과. 원본은 JSON이다 (05절 2단계).</summary>
-    public class GameData
+    public partial class GameData
     {
         public static readonly string[] FileNames = { "reactions", "multipliers", "noise", "thresholds", "understanding", "tuning" };
 
@@ -22,16 +21,16 @@ namespace Slime
         public SpeciesData GetSpecies(string id) => Tuning?.species?.FirstOrDefault(s => s.id == id);
 
         /// <summary>폴더에서 여섯 파일을 읽는다. 하나라도 없거나 깨져 있으면 파일 이름이 든 예외.</summary>
-        public static GameData Load(string dir)
+        public static GameData Load(string dir, Func<string, Type, object> parse)
         {
             var d = new GameData
             {
-                Reactions = Read<ReactionTable>(dir, "reactions", null),
-                Multipliers = Read<MultiplierTable>(dir, "multipliers", null),
-                Noise = Read<NoiseTable>(dir, "noise", typeof(NoiseTable)),
-                Thresholds = Read<Thresholds>(dir, "thresholds", typeof(Thresholds)),
-                Understanding = Read<UnderstandingFile>(dir, "understanding", null),
-                Tuning = Read<Tuning>(dir, "tuning", typeof(Tuning), typeof(SpeciesData)),
+                Reactions = Read<ReactionTable>(dir, parse, "reactions", null),
+                Multipliers = Read<MultiplierTable>(dir, parse, "multipliers", null),
+                Noise = Read<NoiseTable>(dir, parse, "noise", typeof(NoiseTable)),
+                Thresholds = Read<Thresholds>(dir, parse, "thresholds", typeof(Thresholds)),
+                Understanding = Read<UnderstandingFile>(dir, parse, "understanding", null),
+                Tuning = Read<Tuning>(dir, parse, "tuning", typeof(Tuning), typeof(SpeciesData)),
             };
             d.Validate();
             return d;
@@ -95,7 +94,7 @@ namespace Slime
             if (!ok) throw new InvalidDataException(file + ".json: " + message);
         }
         /// <summary>keyTypes의 공개 필드 이름이 JSON 텍스트에 모두 있어야 한다 (키 오타로 값이 0이 되는 것을 막는다).</summary>
-        static T Read<T>(string dir, string name, params Type[] keyTypes)
+        static T Read<T>(string dir, Func<string, Type, object> parse, string name, params Type[] keyTypes)
         {
             string path = Path.Combine(dir, name + ".json");
             try
@@ -107,7 +106,7 @@ namespace Slime
                         foreach (var f in kt.GetFields(BindingFlags.Public | BindingFlags.Instance))
                             if (!text.Contains("\"" + f.Name + "\"")) throw new InvalidDataException("필수 키 없음: " + f.Name);
                 }
-                return JsonUtility.FromJson<T>(text);
+                return (T)parse(text, typeof(T));
             }
             catch (Exception e)
             {
@@ -120,11 +119,13 @@ namespace Slime
     /// 현재 데이터를 들고 있고, 0.5초마다 파일 수정 시각을 확인해 바뀌면 다음 프레임에 다시 읽는다 (핫리로드).
     /// 읽기에 실패하면 이전 값을 유지하고 오류를 로그에 남긴다. 시간은 Tick(dt)로 받아 결정적이다.
     /// </summary>
-    public class DataStore
+    public partial class DataStore
     {
         public const float CheckInterval = 0.5f;
 
         readonly string dir;
+        readonly Func<string, Type, object> parse;
+        readonly Action<string> logError;
         string signature;
         float timer;
         bool pending;
@@ -134,10 +135,13 @@ namespace Slime
         public int Version { get; private set; }
         public string LastError { get; private set; }
 
-        public DataStore(string directory)
+        /// <summary>parse는 JSON 텍스트를 형식 객체로 바꾸고(유니티에서는 JsonUtility), logError는 다시 읽기 실패를 알린다(유니티에서는 Debug.LogError). 둘 다 이 파일 밖(UnityDataBindings.cs)에서 꽂는다.</summary>
+        public DataStore(string directory, Func<string, Type, object> parse, Action<string> logError)
         {
             dir = directory;
-            Current = GameData.Load(dir);
+            this.parse = parse;
+            this.logError = logError;
+            Current = GameData.Load(dir, parse);
             signature = Signature();
         }
 
@@ -166,14 +170,14 @@ namespace Slime
         {
             try
             {
-                Current = GameData.Load(dir);
+                Current = GameData.Load(dir, parse);
                 Version++;
                 LastError = null;
             }
             catch (Exception e)
             {
                 LastError = e.Message;
-                Debug.LogError("[DataStore] 데이터 읽기 실패, 이전 값 유지: " + e.Message);
+                logError?.Invoke("[DataStore] 데이터 읽기 실패, 이전 값 유지: " + e.Message);
             }
         }
 

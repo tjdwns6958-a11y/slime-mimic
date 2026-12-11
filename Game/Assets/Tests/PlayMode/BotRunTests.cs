@@ -44,6 +44,13 @@ namespace Slime.Tests
             actor = UnityEngine.Object.FindFirstObjectByType<PlayerActor>();
             actor.GetComponent<SlimeInput>().enabled = false;
             actor.Controller.ReturnToCheckpoint();
+            int f0 = Time.frameCount;
+            var trace = new System.Text.StringBuilder();   // 단계 전환 흔적 (같은 시드가 같은 판인지 비교하는 진단용)
+            foreach (var b in UnityEngine.Object.FindObjectsByType<MonsterBrain>(FindObjectsSortMode.None))
+            {
+                var brain = b;
+                brain.AI.StageChanged += (ai, o, n) => trace.AppendLine("f" + (Time.frameCount - f0) + " " + brain.name + " " + o + ">" + n + " p=" + brain.transform.position.ToString("F2"));
+            }
             var bot = new RunBot(actor, seed, QuirkFor(seed)) { TimeLimit = 900f };
             yield return bot.Run();
             Debug.Log("BOT seed=" + seed + " 로그\n" + bot.Log);
@@ -59,6 +66,7 @@ namespace Slime.Tests
                 if (!File.Exists(file)) File.WriteAllText(file, RunMetrics.CsvHeader + "\n");
                 File.AppendAllText(file, line + "\n");
                 File.WriteAllText(Path.Combine(dir, "bot-" + label + "-seed" + seed + ".log"), bot.Log);
+                File.WriteAllText(Path.Combine(dir, "bot-" + label + "-seed" + seed + ".trace"), trace.ToString());
             }
             Assert.IsFalse(bot.GaveUp, "봇이 포기했다: " + bot.GiveUpReason + "\n" + bot.Log);
             Assert.IsTrue(m.Ended, "한 판이 종료 지점까지 갔다");
