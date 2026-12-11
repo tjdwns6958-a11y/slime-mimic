@@ -19,6 +19,16 @@
   "slimeSpeed": 3,
   "obstacleHealth": 3,
   "pawDamage": 1,
+  "slimeRegenPerSecond": 2,
+  "regenDelaySeconds": 3,
+  "debugDamage": 10,
+  "debugUnderstandingGain": 10,
+  "sporeHealPerSecond": 3,
+  "sporeHealSeconds": 5,
+  "sporeSpeedMultiplier": 0.2,
+  "transformSeconds": 0.75,
+  "hostileReleaseDistance": 8,
+  "hostileReleaseSeconds": 3,
   "species": [
     {
       "id": "mushroom", "shape": "capsule_hemisphere",

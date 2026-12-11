@@ -85,6 +85,15 @@ namespace Slime
             return true;
         }
 
+        /// <summary>체크포인트 복귀: 이벤트 없이 슬라임으로 되돌린다 (몬스터는 함께 초기화되므로 목격자 처리가 없다).</summary>
+        public void ResetToSlime()
+        {
+            pendingForm = null;
+            startTimer = 0f;
+            State = SlimeState.Slime;
+            Form = Forms.Slime;
+        }
+
         void Cancel()
         {
             pendingForm = null;

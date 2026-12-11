@@ -123,6 +123,17 @@ namespace Slime
             }
         }
 
+        /// <summary>체크포인트 복귀 때: 의심도와 단계를 모두 처음으로 (목격 표시와 타이머 포함).</summary>
+        public void ResetToCalm()
+        {
+            calmTimer = confirmTimer = searchElapsed = 0f;
+            RediscoverExposure = 0f;
+            WitnessedRelease = false;
+            Suspicion = 0f;
+            SetStage(AlertStage.Calm);
+            Suspicion = 0f;
+        }
+
         /// <summary>적대 동료의 전파 신호를 받는다. 전파 플래그가 없는 종은 받지 않는다.</summary>
         public void ReceivePropagation()
         {

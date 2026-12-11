@@ -1,0 +1,212 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Slime
+{
+    /// <summary>
+    /// 플레이어를 GameSession(순수 C# 규칙)에 연결하는 얇은 MonoBehaviour (3단계).
+    /// 매 프레임: 몬스터 감지(Observation 갱신) → 이해도 관찰 → 세션 틱 → 속도와 형태 표시. 입력(SlimeInput)과 자동 시나리오 시험은 아래 공개 메서드를 부른다.
+    /// 규칙은 모두 GameSession 안에 있고 여기에는 거리·시야 계산과 표시 연결만 있다.
+    /// </summary>
+    [DefaultExecutionOrder(-10)]
+    [RequireComponent(typeof(SlimeController))]
+    public class PlayerActor : MonoBehaviour
+    {
+        public GameSession Session { get; private set; }
+        public SlimeController Controller { get; private set; }
+        /// <summary>플레이어가 지금 내는 소음 (감지의 소음 슬롯). 버섯 스킬은 소음이 없어 3단계에서는 늘 없음이다.</summary>
+        public NoiseLevel Noise = NoiseLevel.None;
+        /// <summary>포자 회복 표시용 재질 (씬 생성기가 채운다).</summary>
+        public Material sporeMaterial;
+        /// <summary>마지막으로 시작한 모방 범위 안 몬스터 수와 가장 가까운 개체 (HUD와 시험이 본다).</summary>
+        public MonsterBrain NearestInMimicRange { get; private set; }
+
+        public IReadOnlyList<MonsterBrain> Monsters => monsters;
+
+        readonly List<MonsterBrain> monsters = new List<MonsterBrain>();
+        readonly Dictionary<MonsterAI, MonsterBrain> byAI = new Dictionary<MonsterAI, MonsterBrain>();
+        readonly List<MonsterAI> inRange = new List<MonsterAI>();
+        FormVisual visual;
+        bool started;
+
+        public Vector3 Eye => transform.position + Vector3.up * 0.5f;
+
+        void Awake()
+        {
+            Controller = GetComponent<SlimeController>();
+            visual = GetComponent<FormVisual>();
+            Session = new GameSession(DataHotReload.Store);
+            Session.WitnessProvider = BuildWitnesses;
+            Session.ReturnedToCheckpoint += OnReturned;
+            Session.Machine.MimicStarted += form => visual?.SetForm(form, DataHotReload.Store.Current.Tuning.transformSeconds);
+            Session.Machine.Released += _ => visual?.SetForm(Forms.Slime, DataHotReload.Store.Current.Tuning.transformSeconds);
+            Session.FirstMimicEvent += OnFirstMimic;
+        }
+
+        void Start()
+        {
+            started = true;
+            foreach (var b in FindObjectsByType<MonsterBrain>(FindObjectsSortMode.None)) Register(b);
+        }
+
+        /// <summary>몬스터를 감지와 규칙 대상에 등록한다 (이미 등록돼 있으면 무시).</summary>
+        public void Register(MonsterBrain b)
+        {
+            if (monsters.Contains(b)) return;
+            monsters.Add(b);
+            if (b.AI == null) return;   // Awake 전이면 시작 때 다시 등록된다
+            byAI[b.AI] = b;
+            Session.AddMonster(b.AI);
+        }
+
+        void OnDestroy()
+        {
+            foreach (var b in monsters) if (b != null && b.AI != null) Session.Monsters.Remove(b.AI);
+        }
+
+        void Update()
+        {
+            if (!started) return;
+            var d = DataHotReload.Store.Current;
+            float dt = Time.deltaTime;
+            string form = Session.Machine.Form;
+
+            inRange.Clear();
+            NearestInMimicRange = null;
+            float best = float.MaxValue;
+            foreach (var b in monsters)
+            {
+                if (b == null || b.AI == null) continue;
+                b.Sense(transform, form, Noise, monsters, dt);
+                float dist = Vector3.Distance(transform.position, b.transform.position);
+                if (dist <= d.Tuning.mimicRange)
+                {
+                    inRange.Add(b.AI);
+                    if (dist < best) { best = dist; NearestInMimicRange = b; }
+                }
+                ObserveForUnderstanding(b, dist, dt, d);
+            }
+
+            Session.Tick(dt, inRange);
+            Controller.CurrentSpeed = Session.CurrentSpeed;
+            if (visual != null) visual.Squish = Session.Machine.IsStartingMimic;
+        }
+
+        void ObserveForUnderstanding(MonsterBrain b, float dist, float dt, GameData d)
+        {
+            bool slime = Session.Machine.State == SlimeState.Slime;
+            bool seen = slime && dist <= d.Tuning.clickDistance && !MonsterBrain.Blocked(Eye, b.Eye, transform);
+            bool outsideVigilance = dist > b.AI.Species.vigilanceRadius;
+            Session.Understanding.Observe(b.speciesId, b.Id, dt, seen && outsideVigilance);
+        }
+
+        // ---- 입력이 부르는 동작 ----
+
+        /// <summary>생태 발견 클릭. 대상까지 10m 이내이고 시야가 막히지 않았을 때 한 곳당 1회 이해도 +5.</summary>
+        public bool TryClick(MonsterBrain b)
+        {
+            if (b == null) return false;
+            float dist = Vector3.Distance(transform.position, b.transform.position);
+            bool inSight = !MonsterBrain.Blocked(Eye, b.Eye, transform);
+            return Session.Understanding.TryClick(b.speciesId, b.Id, dist, inSight);
+        }
+
+        /// <summary>마우스 위치의 몬스터를 골라 클릭한다 (화면에서 가장 가까운 개체, 최대 pickPixels).</summary>
+        public bool ClickAt(Vector2 screenPosition, float pickPixels = 90f)
+        {
+            var cam = Camera.main;
+            if (cam == null) return false;
+            MonsterBrain best = null;
+            float bestPx = pickPixels;
+            foreach (var b in monsters)
+            {
+                if (b == null) continue;
+                Vector3 sp = cam.WorldToScreenPoint(b.transform.position + Vector3.up * 0.6f);
+                if (sp.z <= 0f) continue;
+                float px = Vector2.Distance(screenPosition, sp);
+                if (px < bestPx) { bestPx = px; best = b; }
+            }
+            return TryClick(best);
+        }
+
+        /// <summary>E: 4m 안 가장 가까운 개체의 종으로 모방을 시작한다.</summary>
+        public bool TryMimic() => Session.TryStartMimic(NearestInMimicRange != null ? NearestInMimicRange.AI : null, inRange);
+
+        /// <summary>Q: 모방 해제 (목격자 처리 포함).</summary>
+        public bool ReleaseMimic() => Session.Release(false);
+
+        /// <summary>F: 버섯 포자 회복.</summary>
+        public bool UseSkill()
+        {
+            bool ok = Session.TryUseSkill();
+            if (ok) SporePuff.Spawn(transform.position + Vector3.up * 0.8f, sporeMaterial, 1.2f);   // 포자 회복 표시
+            return ok;
+        }
+
+        /// <summary>F2: 버섯 이해도 +10 (디버그).</summary>
+        public void DebugAddUnderstanding() => Session.Understanding.Add("mushroom", DataHotReload.Store.Current.Tuning.debugUnderstandingGain);
+
+        /// <summary>F3: 피해 10 (디버그, 3단계에는 피해원이 없다).</summary>
+        public void DebugDamage() => Session.Health.Damage(DataHotReload.Store.Current.Tuning.debugDamage);
+
+        /// <summary>F1: 체크포인트 복귀 (체력 0과 같은 경로).</summary>
+        public void DebugReturn() => Session.ReturnToCheckpoint();
+
+        // ---- 연결 ----
+        IEnumerable<ReleaseWitness> BuildWitnesses()
+        {
+            var list = new List<ReleaseWitness>(monsters.Count);
+            bool inCave = WorldLayout.InCave(transform.position);
+            foreach (var b in monsters)
+            {
+                if (b == null || b.AI == null) continue;
+                float dist = Vector3.Distance(transform.position, b.transform.position);
+                list.Add(new ReleaseWitness(b.AI, dist, !inCave && b.CanSee(Eye, transform)));
+            }
+            return list;
+        }
+
+        void OnReturned()
+        {
+            Controller.ReturnToCheckpoint();
+            foreach (var b in monsters) if (b != null) b.ResetSenses();
+            visual?.SetForm(Forms.Slime, 0f);
+        }
+
+        void OnFirstMimic(string speciesId)
+        {
+            // 11-2: 첫 변신 직후 그 종 머리 위에 ❓ 한 번. 의심도 지표와 무관한 스크립트 연출.
+            foreach (var b in monsters)
+            {
+                if (b == null || b.speciesId != speciesId) continue;
+                var icon = b.GetComponent<MonsterIconView>();
+                if (icon != null) icon.ShowScripted(QuestionGlyph.Text, QuestionGlyph.Color, 2.5f);
+            }
+            ScriptedQuestionCount++;
+        }
+
+        /// <summary>첫 모방 ❓ 이벤트가 일어난 횟수 (시험용, 정상은 0 또는 1).</summary>
+        public int ScriptedQuestionCount { get; private set; }
+    }
+
+    /// <summary>❓ 표시 글자. 기본 폰트에 이모지가 없으면 눈에 띄는 색의 물음표로 대신한다.</summary>
+    public static class QuestionGlyph
+    {
+        public static string Text => HasEmoji ? "\u2753" : "?";
+        public static Color Color => HasEmoji ? Color.white : new Color(1f, 0.35f, 0.85f);
+
+        static bool? hasEmoji;
+        static bool HasEmoji
+        {
+            get
+            {
+                if (hasEmoji == null)
+                {
+                    var f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                    hasEmoji = f != null && f.HasCharacter('\u2753');
+                }
+                return hasEmoji.Value;
+            }
+        }
+    }
+}

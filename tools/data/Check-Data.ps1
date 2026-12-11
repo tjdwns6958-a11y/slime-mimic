@@ -137,6 +137,11 @@ if ($d.tuning) {
   foreach ($f in 'maxHealth', 'duckDamage', 'bearDamage', 'bearAttackInterval', 'releaseRadius', 'clickDistance', 'mimicRange', 'mimicStartSeconds', 'observeSeconds', 'slimeSpeed', 'obstacleHealth', 'pawDamage') { Num $u $f 'tuning.json' 0 100000 $true | Out-Null }
   foreach ($f in 'observeGain', 'observePerIndividualMax', 'observePerSpeciesMax', 'clickGain') { Num $u $f 'tuning.json' 0 100 | Out-Null }
   Num $u 'mimicUnlockPercent' 'tuning.json' 0 100 | Out-Null
+  # 3단계: 체력 회복, 버섯 포자 회복, 변신 연출, 적대 해제 (docs/기획/05-개발방식.md 3단계 착수 값)
+  foreach ($f in 'sporeHealPerSecond', 'sporeHealSeconds', 'debugDamage', 'debugUnderstandingGain', 'hostileReleaseDistance', 'hostileReleaseSeconds') { Num $u $f 'tuning.json' 0 100000 $true | Out-Null }
+  foreach ($f in 'slimeRegenPerSecond', 'regenDelaySeconds') { Num $u $f 'tuning.json' 0 100000 | Out-Null }
+  Num $u 'sporeSpeedMultiplier' 'tuning.json' 0 1 | Out-Null
+  Num $u 'transformSeconds' 'tuning.json' 0.5 1 | Out-Null
   $w = Num $u 'warnHealthRatio' 'tuning.json' 0 1 $true
   $fr = Num $u 'forceReleaseHealthRatio' 'tuning.json' 0 1 $true
   if ($null -ne $w -and $null -ne $fr -and $fr -ge $w) { Err 'tuning.json: forceReleaseHealthRatio 는 warnHealthRatio 보다 작아야 합니다.' }
@@ -149,6 +154,11 @@ if ($d.tuning) {
     $ids[$id] = $true
     foreach ($f in 'moveSpeed', 'patrolSpeed', 'vigilanceRadius', 'sightDistance') { Num $sp $f "tuning.json(species $id)" 0 1000 | Out-Null }
     Num $sp 'sightAngle' "tuning.json(species $id)" 0 360 $true | Out-Null
+    # 감지는 종 값(sightAngle, sightDistance)을 우선 쓰고 thresholds 값은 기본값이다. 둘이 다르면 알린다.
+    if ($d.thresholds) {
+      if ([double]$sp.sightAngle -ne [double]$d.thresholds.sightAngleDegrees) { Warn "tuning.json(species $id): sightAngle($($sp.sightAngle))이 thresholds.sightAngleDegrees($($d.thresholds.sightAngleDegrees))와 다릅니다. 감지는 종 값을 씁니다." }
+      if ([double]$sp.sightDistance -ne [double]$d.thresholds.sightFarDistance) { Warn "tuning.json(species $id): sightDistance($($sp.sightDistance))가 thresholds.sightFarDistance($($d.thresholds.sightFarDistance))와 다릅니다. 감지는 종 값을 씁니다 (의심도 거리 요인은 thresholds)." }
+    }
     Num $sp 'calmHoldOverride' "tuning.json(species $id)" -1 3600 | Out-Null
     Num $sp 'searchOverride' "tuning.json(species $id)" -1 3600 | Out-Null
     foreach ($f in 'sendsPropagation', 'receivesPropagation', 'canMove', 'socialInfiltration', 'nocturnal', 'loneSuspicionWeight', 'unmimickable') { if ($sp.$f -isnot [bool]) { Err "tuning.json(species $id): '$f' 는 true/false 여야 합니다." } }
