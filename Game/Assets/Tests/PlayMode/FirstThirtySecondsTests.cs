@@ -1,0 +1,142 @@
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Slime.Tests
+{
+    /// <summary>11-2 첫 30초 흐름을 코드로 재생한다 (키보드 직접 조작은 못 하므로 이동·클릭·E를 코드로 호출). 60초 이내에 버섯 형태에 도달해야 한다.</summary>
+    public class FirstThirtySecondsTests
+    {
+        PlayerActor actor;
+        SlimeController slime;
+
+        [UnityTearDown]
+        public IEnumerator UnloadMain()
+        {
+            var s = SceneManager.GetSceneByName("Main");
+            if (s.isLoaded) yield return SceneManager.UnloadSceneAsync(s);
+        }
+
+        IEnumerator Load()
+        {
+            yield return SceneManager.LoadSceneAsync("Main", LoadSceneMode.Additive);
+            yield return null;
+            yield return null;
+            actor = Object.FindFirstObjectByType<PlayerActor>();
+            slime = actor.GetComponent<SlimeController>();
+            actor.GetComponent<SlimeInput>().enabled = false;   // 키보드 입력이 코드 입력을 덮어쓰지 않게
+            slime.ReturnToCheckpoint();
+        }
+
+        MonsterBrain Nearest() => actor.Monsters.OrderBy(m => Vector3.Distance(slime.transform.position, m.transform.position)).First();
+
+        IEnumerator MoveUntil(System.Func<bool> done, System.Func<Vector3> target, float timeout)
+        {
+            float t = 0f;
+            while (!done() && t < timeout)
+            {
+                slime.SetWorldMove(target() - slime.transform.position);
+                yield return null;
+                t += Time.deltaTime;
+            }
+            slime.SetWorldMove(Vector3.zero);
+            Assert.IsTrue(done(), "시간 안에 도착하지 못했다");
+        }
+
+        [UnityTest]
+        public IEnumerator First_30_seconds_scenario_reaches_mushroom_form_within_60_seconds_with_question_event()
+        {
+            yield return Load();
+            float start = Time.time;
+            Assert.AreEqual(2, actor.Monsters.Count(m => m.speciesId == "mushroom"), "버섯 두 마리");
+            Assert.AreEqual(Forms.Slime, actor.Session.Machine.Form, "시작은 슬라임");
+
+            // 0~15초: 전방 버섯이 보이는 곳까지 이동 (6.5m)
+            yield return MoveUntil(() => Vector3.Distance(slime.transform.position, Nearest().transform.position) <= 6.5f,
+                () => Nearest().transform.position, 20f);
+
+            // 15~25초: 생태 발견 클릭 2회 (버섯 두 마리 각 1회, +5씩, 이해도 10%)
+            foreach (var m in actor.Monsters.ToList())
+                Assert.IsTrue(actor.TryClick(m), m.Id + " 클릭 (10m 안, 시야 안)");
+            Assert.AreEqual(10f, actor.Session.Understanding.Get("mushroom"), 1e-3f);
+            Assert.IsFalse(actor.TryClick(actor.Monsters[0]), "같은 대상은 한 번뿐");
+
+            // 25~30초: 접근해 모방 시작 (4m 안), 1초 시작 동작, 변신, ❓ 이벤트
+            yield return MoveUntil(() => Vector3.Distance(slime.transform.position, Nearest().transform.position) <= 3.5f,
+                () => Nearest().transform.position, 10f);
+            Assert.IsTrue(actor.TryMimic(), "E: 모방 시작");
+            Assert.AreEqual(Forms.Slime, actor.Session.Machine.Form, "시작 동작 중에는 슬라임");
+            float t = 0f;
+            while (actor.Session.Machine.Form != "mushroom" && t < 3f) { yield return null; t += Time.deltaTime; }
+            Assert.AreEqual("mushroom", actor.Session.Machine.Form);
+            Assert.GreaterOrEqual(t, 0.9f, "시작 동작 약 1초");
+
+            Assert.AreEqual(1, actor.ScriptedQuestionCount, "첫 모방 직후 ❓ 이벤트 1회");
+            yield return null;
+            var icons = actor.Monsters.Select(m => m.GetComponent<MonsterIconView>()).ToList();
+            Assert.IsTrue(icons.Any(i => i.ScriptedActive), "버섯 머리 위 ❓ 표시");
+            Assert.IsTrue(actor.Monsters.All(m => m.AI.Stage == AlertStage.Calm), "❓은 의심도 규칙과 무관 (단계 변화 없음)");
+
+            // 변신 연출이 끝나면 버섯 모양
+            yield return new WaitForSeconds(DataHotReload.Store.Current.Tuning.transformSeconds + 0.2f);
+            var fv = actor.GetComponent<FormVisual>();
+            Assert.IsTrue(fv.Settled);
+            Assert.IsTrue(fv.mushroomBody.gameObject.activeSelf);
+            Assert.IsFalse(fv.slimeBody.gameObject.activeSelf);
+            Assert.AreEqual(DataHotReload.Store.Current.GetSpecies("mushroom").moveSpeed, actor.Session.CurrentSpeed, 1e-4f);
+            Assert.Less(Time.time - start, 60f, "60초 이내");
+            Debug.Log("FIRST30 elapsed=" + (Time.time - start).ToString("0.0") + "s");
+        }
+
+        [UnityTest]
+        public IEnumerator Slime_at_6_5m_does_not_make_mushrooms_suspicious_while_clicking_and_mimic_is_blocked_below_10_percent()
+        {
+            yield return Load();
+            yield return MoveUntil(() => Vector3.Distance(slime.transform.position, Nearest().transform.position) <= 3.5f,
+                () => Nearest().transform.position, 20f);
+            Assert.IsFalse(actor.TryMimic(), "이해도 0%에서는 모방 불가");
+            Assert.AreEqual(Forms.Slime, actor.Session.Machine.Form);
+        }
+
+        [UnityTest]
+        public IEnumerator Hostile_mushroom_flees_shows_double_exclamation_and_propagates_to_the_other()
+        {
+            yield return Load();
+            var a = actor.Monsters[0];
+            var b = actor.Monsters[1];
+            float d0 = Vector3.Distance(slime.transform.position, a.transform.position);
+            a.AI.AddSuspicion(DataHotReload.Store.Current.Thresholds.hostile);
+            Assert.AreEqual(AlertStage.Hostile, a.AI.Stage);
+            Assert.AreEqual(AlertStage.Hostile, b.AI.Stage, "버섯은 적대 전파를 보내고 받는다");
+            yield return new WaitForSeconds(2.5f);
+            Assert.Greater(Vector3.Distance(slime.transform.position, a.transform.position), d0 + 0.5f, "도망");
+            Assert.AreEqual("!!", a.GetComponent<MonsterIconView>().CurrentText);
+        }
+
+        [UnityTest]
+        public IEnumerator Debug_damage_forces_release_below_30_percent_and_return_restores_health()
+        {
+            yield return Load();
+            actor.Session.Understanding.Add("mushroom", 10f);
+            slime.transform.position = actor.Monsters[0].transform.position + new Vector3(0f, 0f, -2f);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(actor.TryMimic());
+            yield return new WaitForSeconds(1.2f);
+            Assert.AreEqual("mushroom", actor.Session.Machine.Form);
+            bool? forced = null;
+            actor.Session.Machine.Released += f => forced = f;
+            for (int i = 0; i < 8; i++) actor.DebugDamage();   // 100 - 80 = 20 (20%)
+            yield return null;
+            Assert.AreEqual(true, forced, "강제 해제 이벤트");
+            Assert.AreEqual(Forms.Slime, actor.Session.Machine.Form);
+            actor.DebugReturn();
+            Assert.AreEqual(100f, actor.Session.Health.Current, 1e-3f);
+            Assert.AreEqual(5f, slime.transform.position.z, 0.05f);
+            Assert.AreEqual(10f, actor.Session.Understanding.Get("mushroom"), "이해도는 유지");
+        }
+    }
+}

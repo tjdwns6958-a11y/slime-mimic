@@ -190,6 +190,10 @@ namespace Slime
         public float releaseRadius, clickDistance, mimicRange, mimicStartSeconds, mimicUnlockPercent;
         public float observeSeconds, observeGain, observePerIndividualMax, observePerSpeciesMax, clickGain;
         public float slimeSpeed, obstacleHealth, pawDamage;
+        // 3단계 (착수 값 2026-12-11, 임시)
+        public float slimeRegenPerSecond, regenDelaySeconds, debugDamage, debugUnderstandingGain;
+        public float sporeHealPerSecond, sporeHealSeconds, sporeSpeedMultiplier;
+        public float transformSeconds, hostileReleaseDistance, hostileReleaseSeconds;
         public SpeciesData[] species;
     }
 }

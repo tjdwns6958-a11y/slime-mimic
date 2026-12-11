@@ -11,6 +11,9 @@ namespace Slime
         /// <summary>이동 입력 (x: 오른쪽, y: 화면 위). SlimeInput이나 테스트가 채운다.</summary>
         public Vector2 MoveInput;
 
+        /// <summary>현재 이동 속도(m/초). 기본은 슬라임 속도, PlayerActor가 형태와 스킬에 맞춰 매 프레임 덮어쓴다.</summary>
+        public float CurrentSpeed = Speed;
+
         CharacterController cc;
 
         void Awake()
@@ -33,8 +36,20 @@ namespace Slime
             var right = new Vector3(Mathf.Cos(yaw), 0f, -Mathf.Sin(yaw));
             Vector3 dir = right * input.x + forward * input.y;
 
-            cc.Move(dir * (Speed * dt));
+            cc.Move(dir * (CurrentSpeed * dt));
             if (dir.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
+        }
+
+        /// <summary>월드 방향으로 가려는 입력을 만든다 (카메라 방위각을 되돌려 계산). 시험과 자동 시나리오용.</summary>
+        public void SetWorldMove(Vector3 worldDir)
+        {
+            worldDir.y = 0f;
+            if (worldDir.sqrMagnitude < 1e-6f) { MoveInput = Vector2.zero; return; }
+            worldDir.Normalize();
+            float yaw = Mathf.Deg2Rad * WorldLayout.CameraYaw;
+            var forward = new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw));
+            var right = new Vector3(Mathf.Cos(yaw), 0f, -Mathf.Sin(yaw));
+            MoveInput = new Vector2(Vector3.Dot(worldDir, right), Vector3.Dot(worldDir, forward));
         }
 
         public void ReturnToCheckpoint()

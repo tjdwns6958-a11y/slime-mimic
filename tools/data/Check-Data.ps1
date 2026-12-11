@@ -137,6 +137,11 @@ if ($d.tuning) {
   foreach ($f in 'maxHealth', 'duckDamage', 'bearDamage', 'bearAttackInterval', 'releaseRadius', 'clickDistance', 'mimicRange', 'mimicStartSeconds', 'observeSeconds', 'slimeSpeed', 'obstacleHealth', 'pawDamage') { Num $u $f 'tuning.json' 0 100000 $true | Out-Null }
   foreach ($f in 'observeGain', 'observePerIndividualMax', 'observePerSpeciesMax', 'clickGain') { Num $u $f 'tuning.json' 0 100 | Out-Null }
   Num $u 'mimicUnlockPercent' 'tuning.json' 0 100 | Out-Null
+  # 3?④퀎: 泥대젰 ?뚮났, 踰꾩꽢 ?ъ옄 ?뚮났, 蹂???곗텧, ?곷? ?댁젣 (docs/湲고쉷/05-媛쒕컻諛⑹떇.md 3?④퀎 李⑹닔 媛?
+  foreach ($f in 'sporeHealPerSecond', 'sporeHealSeconds', 'debugDamage', 'debugUnderstandingGain', 'hostileReleaseDistance', 'hostileReleaseSeconds') { Num $u $f 'tuning.json' 0 100000 $true | Out-Null }
+  foreach ($f in 'slimeRegenPerSecond', 'regenDelaySeconds') { Num $u $f 'tuning.json' 0 100000 | Out-Null }
+  Num $u 'sporeSpeedMultiplier' 'tuning.json' 0 1 | Out-Null
+  Num $u 'transformSeconds' 'tuning.json' 0.5 1 | Out-Null
   $w = Num $u 'warnHealthRatio' 'tuning.json' 0 1 $true
   $fr = Num $u 'forceReleaseHealthRatio' 'tuning.json' 0 1 $true
   if ($null -ne $w -and $null -ne $fr -and $fr -ge $w) { Err 'tuning.json: forceReleaseHealthRatio 는 warnHealthRatio 보다 작아야 합니다.' }

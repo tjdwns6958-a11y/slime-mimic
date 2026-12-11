@@ -16,6 +16,14 @@ namespace Slime
 
         public static readonly Vector3 Checkpoint = new Vector3(0f, 0f, 5f);
 
+        /// <summary>구역 2 버섯 두 마리 시작 위치 (동굴 입구 z=8에서 약 10m, z 18~20, 4-8).</summary>
+        public static readonly Vector3[] MushroomSpawns = { new Vector3(-2.5f, 0f, 18f), new Vector3(2.5f, 0f, 20f) };
+        /// <summary>몬스터가 돌아다니는 범위: 구역 2 안, 동굴 쪽으로는 들어오지 않는다 (4-8: 몬스터는 동굴에 못 들어온다).</summary>
+        public const float MonsterMinZ = 13f, MonsterMaxZ = 35f, MonsterHalfX = 9f;
+
+        /// <summary>동굴 안인가. 동굴 안에서는 의심도가 쌓이지 않는다 (4-8 체크포인트 규칙).</summary>
+        public static bool InCave(Vector3 p) => Mathf.Abs(p.x) < CaveHalfWidth && p.z > CaveZMin && p.z < CaveZMax;
+
         public const float CameraYaw = 45f;
         public const float CameraPitch = 35f;
         public const float CameraOrthoSize = 11f;

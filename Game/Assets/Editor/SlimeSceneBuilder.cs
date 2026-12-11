@@ -62,8 +62,16 @@ public static class SlimeSceneBuilder
         Object.DestroyImmediate(body.GetComponent<Collider>());
         body.GetComponent<Renderer>().sharedMaterial = Mat("Slime", new Color(0.3f, 0.9f, 0.5f));
         slime.AddComponent<SlimeController>();
+        var mushForm = BuildMushroomForm(slime.transform, "MushroomForm", Mat("MushroomCap", new Color(0.85f, 0.25f, 0.2f)), Mat("MushroomStem", new Color(0.93f, 0.88f, 0.75f)));
+        var visual = slime.AddComponent<FormVisual>();
+        visual.slimeBody = body.transform;
+        visual.mushroomBody = mushForm;
+        slime.AddComponent<PlayerActor>();
         var input = slime.AddComponent<SlimeInput>();
         input.actions = actions;
+
+        BuildMushrooms();
+        new GameObject("HUD").AddComponent<GameHud>();
 
         BuildCamera(slime.transform);
 
@@ -72,6 +80,46 @@ public static class SlimeSceneBuilder
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         AssetDatabase.SaveAssets();
         Debug.Log("SlimeSceneBuilder: " + ScenePath + " 생성 완료");
+    }
+
+    /// <summary>踰꾩꽢 = 罹≪뒓 以꾧린 + 諛섍뎄(?⑹옉??援? 媛??꾨━誘명떚釉? 肉뚮━(?먯젏)?먯꽌 ?ш린瑜?以꾩씠怨??ㅼ슱 ???덈떎.</summary>
+    static Transform BuildMushroomForm(Transform parent, string name, Material cap, Material stem)
+    {
+        var root = new GameObject(name).transform;
+        root.SetParent(parent, false);
+        var s = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        s.name = "Stem";
+        s.transform.SetParent(root, false);
+        s.transform.localPosition = new Vector3(0f, 0.35f, 0f);
+        s.transform.localScale = new Vector3(0.4f, 0.35f, 0.4f);
+        Object.DestroyImmediate(s.GetComponent<Collider>());
+        s.GetComponent<Renderer>().sharedMaterial = stem;
+        var c = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        c.name = "Cap";
+        c.transform.SetParent(root, false);
+        c.transform.localPosition = new Vector3(0f, 0.65f, 0f);
+        c.transform.localScale = new Vector3(0.95f, 0.5f, 0.95f);
+        Object.DestroyImmediate(c.GetComponent<Collider>());
+        c.GetComponent<Renderer>().sharedMaterial = cap;
+        return root;
+    }
+
+    static void BuildMushrooms()
+    {
+        var cap = Mat("MushroomCap", new Color(0.85f, 0.25f, 0.2f));
+        var stem = Mat("MushroomStem", new Color(0.93f, 0.88f, 0.75f));
+        var spore = Mat("Spore", new Color(0.8f, 1f, 0.6f));
+        for (int i = 0; i < WorldLayout.MushroomSpawns.Length; i++)
+        {
+            var go = new GameObject("Mushroom_" + (i + 1));
+            go.transform.SetPositionAndRotation(WorldLayout.MushroomSpawns[i], Quaternion.Euler(0f, 180f, 0f));   // ?숆뎬 履?-Z)??蹂몃떎
+            BuildMushroomForm(go.transform, "Form", cap, stem);
+            var brain = go.AddComponent<MonsterBrain>();
+            brain.speciesId = "mushroom";
+            brain.individualId = "mushroom_" + (i + 1);
+            go.AddComponent<MushroomBehavior>().sporeMaterial = spore;
+            go.AddComponent<MonsterIconView>();
+        }
     }
 
     static void BuildCave()
@@ -169,6 +217,7 @@ public static class SlimeSceneBuilder
         map.AddAction("Pause", InputActionType.Button, "<Keyboard>/escape"); // 바인딩만, 동작은 후속 단계
         map.AddAction("DebugReturn", InputActionType.Button, "<Keyboard>/f1");
         map.AddAction("DebugUnderstanding", InputActionType.Button, "<Keyboard>/f2");
+        map.AddAction("DebugDamage", InputActionType.Button, "<Keyboard>/f3");
 
         File.WriteAllText(ActionsPath, asset.ToJson());
         Object.DestroyImmediate(asset);

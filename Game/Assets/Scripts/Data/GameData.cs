@@ -64,6 +64,10 @@ namespace Slime
             Require(Tuning != null && Tuning.species != null && Tuning.species.Length > 0, "tuning", "species 가 비어 있다");
             Require(Tuning.releaseRadius > 0f && Tuning.mimicStartSeconds > 0f && Tuning.mimicRange > 0f && Tuning.maxHealth > 0f, "tuning", "releaseRadius, mimicStartSeconds, mimicRange, maxHealth 는 양수여야 한다");
             Require(Tuning.forceReleaseHealthRatio > 0f && Tuning.forceReleaseHealthRatio < Tuning.warnHealthRatio && Tuning.warnHealthRatio <= 1f, "tuning", "0 < forceReleaseHealthRatio < warnHealthRatio <= 1 이어야 한다");
+            Require(Tuning.slimeRegenPerSecond >= 0f && Tuning.regenDelaySeconds >= 0f && Tuning.debugDamage > 0f && Tuning.debugUnderstandingGain > 0f, "tuning", "slimeRegenPerSecond, regenDelaySeconds 는 0 이상, debugDamage, debugUnderstandingGain 은 양수여야 한다");
+            Require(Tuning.sporeHealPerSecond > 0f && Tuning.sporeHealSeconds > 0f && Tuning.sporeSpeedMultiplier >= 0f && Tuning.sporeSpeedMultiplier <= 1f, "tuning", "sporeHealPerSecond, sporeHealSeconds 는 양수, sporeSpeedMultiplier 는 0~1 이어야 한다");
+            Require(Tuning.transformSeconds >= 0.5f && Tuning.transformSeconds <= 1f, "tuning", "transformSeconds 는 0.5~1초 (착수 값)");
+            Require(Tuning.hostileReleaseDistance > 0f && Tuning.hostileReleaseSeconds > 0f, "tuning", "hostileReleaseDistance, hostileReleaseSeconds 는 양수여야 한다");
             var ids = new HashSet<string>();
             foreach (var sp in Tuning.species)
             {
