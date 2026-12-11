@@ -55,6 +55,24 @@ namespace Slime
         /// <summary>프로토타입 종료 지점: 장애물 너머 15m. 이 z 이상에 닿으면 한 판이 끝난다.</summary>
         public const float GoalZ = 91f;
 
+        /// <summary>목표 안내 단계 경계 (오리 지대 시작 전 38, 곰 관찰 지점 앞 60, 장애물 중심).</summary>
+        public static ObjectiveGuide.Zones ObjectiveZones => new ObjectiveGuide.Zones { duckZoneZ = 38f, bearZoneZ = 60f, obstacleZ = ObstacleCenter.z };
+
+        /// <summary>목표 안내 화살표가 가리킬 위치. 곰은 순찰선 가운데를 가리킨다.</summary>
+        public static Vector3 ObjectiveTarget(ObjectiveStep step)
+        {
+            switch (step)
+            {
+                case ObjectiveStep.ObserveMushroom:
+                case ObjectiveStep.MimicMushroom: return new Vector3(0f, 0f, 19f);
+                case ObjectiveStep.CrossDucks:
+                case ObjectiveStep.ObserveBear: return BearObservePoint;
+                case ObjectiveStep.MimicBear: return new Vector3(0f, 0f, 71f);
+                case ObjectiveStep.BreakObstacle: return ObstacleCenter;
+                default: return new Vector3(0f, 0f, GoalZ);
+            }
+        }
+
         /// <summary>동굴 안인가. 동굴 안에서는 의심도가 쌓이지 않는다 (4-8 체크포인트 규칙).</summary>
         public static bool InCave(Vector3 p) => Mathf.Abs(p.x) < CaveHalfWidth && p.z > CaveZMin && p.z < CaveZMax;
 
