@@ -246,6 +246,30 @@ namespace Slime.Tests
             foreach (var m in ms) Assert.AreEqual(AlertStage.Hostile, m.Stage);
         }
 
+        // 02-핵심규칙 2-4: 수색 중인 몬스터도 동료의 적대 전파를 받으면 적대가 된다 (수색은 전파를 막지 않는다)
+        [Test]
+        public void Propagation_reaches_a_searching_member_and_turns_it_hostile()
+        {
+            var a = Make("duck"); var b = MakeSearching("duck", witness: false);
+            var g = new MonsterGroup(); g.Add(a); g.Add(b);
+            a.AddSuspicion(d.Thresholds.hostile);
+            Assert.AreEqual(AlertStage.Hostile, a.Stage);
+            Assert.AreEqual(AlertStage.Hostile, b.Stage, "수색 중이던 동료가 전파로 적대가 된다");
+        }
+
+        [Test]
+        public void A_searching_member_that_became_hostile_by_propagation_can_search_again_but_does_not_inherit_the_witness_mark()
+        {
+            var a = Make("duck"); var b = MakeSearching("duck", witness: false);
+            var g = new MonsterGroup(); g.Add(a); g.Add(b);
+            a.AddSuspicion(d.Thresholds.hostile);
+            Assert.AreEqual(AlertStage.Hostile, b.Stage, "수색 중이던 개체가 전파로 다시 적대 (이 줄이 없으면 처음부터 수색이라 시험이 아무것도 못 잡는다)");
+            Assert.IsFalse(b.WitnessedRelease, "전파는 목격 표시를 만들지 않는다");
+            var away = Near(Forms.Slime, true); away.HostileReleaseMet = true; away.InSight = false;
+            b.Tick(Dt, away);
+            Assert.AreEqual(AlertStage.Searching, b.Stage, "전파로 다시 적대가 된 개체도 해제 조건이 차면 다시 수색으로 간다");
+        }
+
         [Test]
         public void AC12_bear_does_not_send_propagation()
         {

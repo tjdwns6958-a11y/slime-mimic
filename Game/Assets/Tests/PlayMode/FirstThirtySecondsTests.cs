@@ -16,12 +16,16 @@ namespace Slime.Tests
         [UnityTearDown]
         public IEnumerator UnloadMain()
         {
+            Time.captureFramerate = 0;
             var s = SceneManager.GetSceneByName("Main");
             if (s.isLoaded) yield return SceneManager.UnloadSceneAsync(s);
         }
 
         IEnumerator Load()
         {
+            // 버섯 배회가 UnityEngine.Random을 쓰므로 시드와 프레임 길이를 고정한다 (다른 시험이 남긴 난수 상태에 따라 두 번째 버섯이 10m 밖(10.2m)에 서서 클릭이 거절되던 흔들림을 막는다, 후속 PR 1)
+            UnityEngine.Random.InitState(11);
+            Time.captureFramerate = 60;
             yield return SceneManager.LoadSceneAsync("Main", LoadSceneMode.Additive);
             yield return null;
             yield return null;
@@ -63,7 +67,7 @@ namespace Slime.Tests
 
             // 15~25초: 생태 발견 클릭 2회 (버섯 두 마리 각 1회, +5씩, 이해도 10%)
             foreach (var m in Mushrooms)
-                Assert.IsTrue(actor.TryClick(m), m.Id + " 클릭 (10m 안, 시야 안)");
+                Assert.IsTrue(actor.TryClick(m), m.Id + " 클릭 (10m 안, 시야 안) 거리=" + Vector3.Distance(slime.transform.position, m.transform.position).ToString("0.00") + " 막음=" + MonsterBrain.Blocked(actor.Eye, m.Eye, slime.transform) + " 이해도=" + actor.Session.Understanding.Get("mushroom"));
             Assert.AreEqual(10f, actor.Session.Understanding.Get("mushroom"), 1e-3f);
             Assert.IsFalse(actor.TryClick(Mushrooms[0]), "같은 대상은 한 번뿐");
 

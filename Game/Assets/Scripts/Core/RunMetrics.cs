@@ -12,7 +12,7 @@ namespace Slime
     /// - 의심 진입: 개체별 평온 → 의심 전환마다 1회. 해제 목격으로 평온 → 적대로 바로 뛴 개체도 1회(규칙으로 들어간 것).
     ///   전파로 따라 적대가 된 개체는 세지 않는다. 첫 모방 ❓ 스크립트는 단계 전환이 아니라 세지 않는다.
     /// - 첫 모방 시간: 판 시작부터 그 판의 첫 모방 시작 동작이 끝나 형태가 바뀐 순간까지 (없으면 -1).
-    /// - 루프 겪음: 해제 목격으로 적대가 된 개체가 있는 판에서 어떤 개체가 적대 → 수색으로 갔는가.
+    /// - 루프 겪음: 해제 목격으로 적대가 된 바로 그 개체가 적대 → 수색까지 갔는가 (후속 PR: 전파로 적대가 된 이웃이나 해제와 무관한 적대 개체의 수색은 세지 않는다).
     /// - 수색 뒤 재적대: 수색 → 적대 전환 횟수. 수색이 시간 끝으로 평온이 된 횟수는 따로 센다.
     /// - 사망: 체력 0(Died)만. F1 복귀는 사망이 아니다. 사망으로 판이 끝나지 않고 종료 지점(GoalReachedEvent)에서만 끝난다.
     /// </summary>
@@ -36,7 +36,8 @@ namespace Slime
         /// <summary>해제 목격으로 적대가 된 횟수 (판 요약의 "적대 경험").</summary>
         public int ReleaseHostiles { get; private set; }
 
-        bool releaseHostileSeen;
+        /// <summary>이 판에서 해제 목격으로 적대가 된 개체 (루프 겪음 판정용).</summary>
+        readonly HashSet<MonsterAI> releaseHostileIndividuals = new HashSet<MonsterAI>();
 
         /// <summary>판이 끝난 순간 한 번.</summary>
         public event Action RunEnded;
@@ -68,7 +69,7 @@ namespace Slime
             SearchesEndedCalm = 0;
             Deaths = 0;
             ReleaseHostiles = 0;
-            releaseHostileSeen = false;
+            releaseHostileIndividuals.Clear();
             understandingAtStart.Clear();
             foreach (var id in SpeciesIds) understandingAtStart[id] = session.Understanding.Get(id);
         }
@@ -111,10 +112,10 @@ namespace Slime
             {
                 // 해제 목격으로 바로 적대 (전파로 따라온 개체는 WitnessedRelease가 꺼져 있다)
                 ReleaseHostiles++;
-                releaseHostileSeen = true;
+                releaseHostileIndividuals.Add(m);
                 if (old == AlertStage.Calm) SuspicionEntries++;
             }
-            if (old == AlertStage.Hostile && now == AlertStage.Searching) { HostileSearches++; if (releaseHostileSeen) LoopExperienced = true; }
+            if (old == AlertStage.Hostile && now == AlertStage.Searching) { HostileSearches++; if (releaseHostileIndividuals.Contains(m)) LoopExperienced = true; }
             if (old == AlertStage.Searching && now == AlertStage.Hostile) RehostileAfterSearch++;
             if (old == AlertStage.Searching && now == AlertStage.Calm) SearchesEndedCalm++;
         }
