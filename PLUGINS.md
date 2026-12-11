@@ -43,11 +43,13 @@
 | 스킬 | 상태 | 점검 범위 |
 |---|---|---|
 | unity:using-unity (색인) | 쓴다 | 본문 전체 |
-| unity:new-unity-project, unity-package-management, initialize-ai-navigation, fix-3d-physics-collisions, ui, ui-uitk, ui-ugui, localize-unity-project, optimize-text-mesh-pro, craft-game-floors, urp-postprocessing, audio-setup-mixers, optimize-audio, generate-editor-search-query | 쓴다 (9d의 단계에서) | 본문 안 읽음. 처음 쓰기 전에 읽고 이 표를 고친다 |
+| unity:new-unity-project | 참고용만 (절차는 따르지 않음) | 본문과 SECURITY.md를 읽었다 (2026-12-11). `unity-cli`로 에디터 설치, 클라우드 연결 프로젝트 생성, 약관 동의, 프로젝트 CLAUDE.md에 줄 추가, 공개 게시를 하는 절차라 이 프로젝트의 `Invoke-Unity.ps1` 방식과 맞지 않는다. 기본값(URP 템플릿, 렌더 파이프라인 패키지를 얹지 않기, Cinemachine 추가)만 5절 착수 값의 근거로 참고한다 |
+| unity:unity-package-management | 쓴다. 단 `unity` 명령 대신 본문의 C# Client API 대체 경로(에디터를 배치로 실행)로 | 앞부분과 대체 경로 절을 읽었다 (2026-12-11) |
+| unity:new-unity-project, initialize-ai-navigation, fix-3d-physics-collisions, ui, ui-uitk, ui-ugui, localize-unity-project, optimize-text-mesh-pro, craft-game-floors, urp-postprocessing, audio-setup-mixers, optimize-audio, generate-editor-search-query | 쓴다 (9d의 단계에서) | 본문 안 읽음. 처음 쓰기 전에 읽고 이 표를 고친다 |
 | unity:unity-cli, unity-pipeline | 쓰지 않는다 | `unity-cli`가 `curl`과 `irm`으로 내려받아 바로 실행하는 설치(파이프로 sh, iex에 넘김)를 안내해 [SKILL_POLICY](docs/SKILL_POLICY.md)의 쓰지 않는 것에 걸림. 컴파일 등은 `tools/unity/Invoke-Unity.ps1` |
 | unity:build-gtk | 쓰지 않는다 | 상태 머신 빌더는 에디터 6000.7 이상 필요, 이 PC는 6000.6.11f1 (`build-gtk` 앞부분 읽음) |
 | unity: 2D, XR, 멀티플레이, 결제, 광고, 웹, BIRP 이전, 셰이더 노드 등 나머지 | 쓰지 않는다 | 범위 밖. 목록은 9d |
-| superpowers: test-driven-development, systematic-debugging, verification-before-completion, requesting-code-review, dispatching-parallel-agents | 쓴다 (9d의 단계에서). 처음 쓸 때 본문 점검 | 위 "스킬 사용 기준" 표 참고 |
+| superpowers: test-driven-development, systematic-debugging, verification-before-completion, requesting-code-review, dispatching-parallel-agents | 쓴다 (9d의 단계에서). requesting-code-review는 큰 단계(2, 4, 6단계) 종료 때만. 처음 쓸 때 본문 점검 | 위 "스킬 사용 기준" 표 참고 |
 | product-management: write-spec, sprint-planning, roadmap-update, stakeholder-update | 쓴다 (PM 역할) | 본문 안 읽음 |
 | design: ux-copy, design-critique, accessibility-review | 쓴다 (UI 문구와 스크린샷 검토) | 본문 안 읽음 |
 | anthropic-skills: deep-research, skill-creator | 쓴다 (조사와 프로젝트 스킬 제작) | 본문 안 읽음 |
