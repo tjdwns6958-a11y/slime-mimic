@@ -18,7 +18,7 @@ namespace Slime
 
         public const float CameraYaw = 45f;
         public const float CameraPitch = 35f;
-        public const float CameraOrthoSize = 10f;
+        public const float CameraOrthoSize = 11f;
         public const float CameraDistance = 30f;
         public const float CameraDamping = 0.3f;
     }

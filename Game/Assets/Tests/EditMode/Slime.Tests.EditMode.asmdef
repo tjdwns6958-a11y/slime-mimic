@@ -3,6 +3,7 @@
     "rootNamespace": "Slime.Tests",
     "references": [
         "Slime.Runtime",
+        "Unity.Cinemachine",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

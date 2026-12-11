@@ -166,6 +166,7 @@ public static class SlimeSceneBuilder
         map.AddAction("Mimic", InputActionType.Button, "<Keyboard>/e");
         map.AddAction("Release", InputActionType.Button, "<Keyboard>/q");
         map.AddAction("Skill1", InputActionType.Button, "<Keyboard>/f");
+        map.AddAction("Pause", InputActionType.Button, "<Keyboard>/escape"); // 바인딩만, 동작은 후속 단계
         map.AddAction("DebugReturn", InputActionType.Button, "<Keyboard>/f1");
         map.AddAction("DebugUnderstanding", InputActionType.Button, "<Keyboard>/f2");
 
