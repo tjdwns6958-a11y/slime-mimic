@@ -138,5 +138,19 @@ namespace Slime.Tests
             Assert.AreEqual(5f, slime.transform.position.z, 0.05f);
             Assert.AreEqual(10f, actor.Session.Understanding.Get("mushroom"), "이해도는 유지");
         }
+
+        [UnityTest]
+        public IEnumerator Mouse_click_picks_the_mushroom_under_the_cursor_through_the_camera()
+        {
+            yield return Load();
+            var target = actor.Monsters[0];
+            slime.transform.position = target.transform.position + new Vector3(0f, 0f, -6f);   // 6m 앞, 시야 안
+            yield return null;
+            var cam = Camera.main;
+            Vector3 sp = cam.WorldToScreenPoint(target.transform.position + Vector3.up * 0.6f);
+            Assert.IsTrue(actor.ClickAt(new Vector2(sp.x, sp.y)), "화면 좌표 클릭이 버섯을 고른다");
+            Assert.AreEqual(5f, actor.Session.Understanding.Get("mushroom"), 1e-3f);
+            Assert.IsFalse(actor.ClickAt(new Vector2(-500f, -500f)), "빈 곳 클릭은 아무 일도 없다");
+        }
     }
 }
