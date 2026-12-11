@@ -26,7 +26,7 @@ $warns = New-Object System.Collections.Generic.List[string]
 
 function Rel($p) { $p.Substring($Root.Length).TrimStart('\') }
 
-$skip = '\\(\.git|\.obsidian|\.claude|Library|Temp|node_modules|_review)\\'
+$skip = '\\(\.git|\.obsidian|\.claude|Game|Library|Temp|node_modules|_review)\\'
 # 건너뛸 폴더는 저장소 기준 상대 경로로만 판단한다 (저장소가 Temp 같은 이름의 폴더 아래 있어도 동작하도록).
 $md = @(Get-ChildItem $Root -Recurse -Filter *.md -File | Where-Object { ("\" + (Rel $_.FullName)) -notmatch $skip })
 

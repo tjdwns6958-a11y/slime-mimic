@@ -3,6 +3,7 @@
   "newLinkFormat": "relative",
   "alwaysUpdateLinks": true,
   "userIgnoreFilters": [
+    "Game/",
     "Library/",
     "Temp/",
     "Obj/",
