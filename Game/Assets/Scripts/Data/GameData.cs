@@ -1,6 +1,8 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using UnityEngine;
 
 namespace Slime
@@ -24,31 +26,76 @@ namespace Slime
         {
             var d = new GameData
             {
-                Reactions = Read<ReactionTable>(dir, "reactions"),
-                Multipliers = Read<MultiplierTable>(dir, "multipliers"),
-                Noise = Read<NoiseTable>(dir, "noise"),
-                Thresholds = Read<Thresholds>(dir, "thresholds"),
-                Understanding = Read<UnderstandingFile>(dir, "understanding"),
-                Tuning = Read<Tuning>(dir, "tuning"),
+                Reactions = Read<ReactionTable>(dir, "reactions", null),
+                Multipliers = Read<MultiplierTable>(dir, "multipliers", null),
+                Noise = Read<NoiseTable>(dir, "noise", typeof(NoiseTable)),
+                Thresholds = Read<Thresholds>(dir, "thresholds", typeof(Thresholds)),
+                Understanding = Read<UnderstandingFile>(dir, "understanding", null),
+                Tuning = Read<Tuning>(dir, "tuning", typeof(Tuning), typeof(SpeciesData)),
             };
-            Require(d.Reactions.rows != null && d.Reactions.forms != null, "reactions");
-            Require(d.Multipliers.levels != null && d.Multipliers.levels.Length > 0, "multipliers");
-            Require(d.Understanding.tables != null, "understanding");
-            Require(d.Tuning.species != null, "tuning");
+            d.Validate();
             return d;
         }
 
-        static void Require(bool ok, string file)
+        public static readonly string[] RequiredSpecies = { "mushroom", "duck", "bear" };
+
+        /// <summary>핵심 값을 검사한다. 위반하면 InvalidDataException (핫리로드는 이전 값을 유지한다).</summary>
+        void Validate()
         {
-            if (!ok) throw new InvalidDataException(file + ".json: 필수 항목이 비어 있다");
+            Require(Reactions != null && Reactions.rows != null && Reactions.forms != null, "reactions", "rows/forms 가 비어 있다");
+            Require(Multipliers != null && Multipliers.levels != null && Multipliers.levels.Length >= 6, "multipliers", "levels 는 0~5 여섯 개 이상이어야 한다");
+            for (int i = 0; i < Multipliers.levels.Length; i++)
+            {
+                Require(Multipliers.levels[i] > 0f, "multipliers", "levels[" + i + "] 는 0보다 커야 한다");
+                Require(i == 0 || Multipliers.levels[i] > Multipliers.levels[i - 1], "multipliers", "levels 는 오름차순이어야 한다");
+            }
+            Require(Understanding != null && Understanding.tables != null, "understanding", "tables 가 비어 있다");
+            Require(Noise != null, "noise", "비어 있다");
+            Require(Noise.none >= 0f && Noise.none <= Noise.small && Noise.small <= Noise.medium && Noise.medium <= Noise.large, "noise", "소음 등급은 none<=small<=medium<=large 여야 한다");
+            Require(Noise.radius > 0f && Noise.instantMinSeconds > 0f, "noise", "radius, instantMinSeconds 는 양수여야 한다");
+            Require(Thresholds != null, "thresholds", "비어 있다");
+            var t = Thresholds;
+            Require(t.suspicious > 0f && t.suspicious < t.alert && t.alert < t.hostile, "thresholds", "suspicious < alert < hostile 이어야 한다");
+            Require(t.hostile == 100f, "thresholds", "hostile 은 100이어야 한다");
+            Require(t.calmHoldSeconds > 0f && t.searchSeconds > 0f && t.alertConfirmSeconds > 0f && t.rediscoverBaseSeconds > 0f, "thresholds", "시간값은 양수여야 한다");
+            Require(t.sightNearDistance > 0f && t.sightNearDistance < t.sightFarDistance, "thresholds", "sightNearDistance < sightFarDistance 여야 한다");
+            Require(t.searchStartSuspicion >= 0f && t.searchStartSuspicion <= t.hostile, "thresholds", "searchStartSuspicion 은 0~100");
+            Require(t.naturalDecay >= 0f && t.witnessLevelBonus >= 0, "thresholds", "naturalDecay, witnessLevelBonus 는 0 이상");
+            Require(Tuning != null && Tuning.species != null && Tuning.species.Length > 0, "tuning", "species 가 비어 있다");
+            Require(Tuning.releaseRadius > 0f && Tuning.mimicStartSeconds > 0f && Tuning.mimicRange > 0f && Tuning.maxHealth > 0f, "tuning", "releaseRadius, mimicStartSeconds, mimicRange, maxHealth 는 양수여야 한다");
+            Require(Tuning.forceReleaseHealthRatio > 0f && Tuning.forceReleaseHealthRatio < Tuning.warnHealthRatio && Tuning.warnHealthRatio <= 1f, "tuning", "0 < forceReleaseHealthRatio < warnHealthRatio <= 1 이어야 한다");
+            var ids = new HashSet<string>();
+            foreach (var sp in Tuning.species)
+            {
+                Require(!string.IsNullOrEmpty(sp.id) && ids.Add(sp.id), "tuning", "종 id 가 비었거나 중복이다: " + sp.id);
+                Require(Understanding.Get(sp.understandingTableId) != null, "tuning", "종 '" + sp.id + "' 의 understandingTableId '" + sp.understandingTableId + "' 가 understanding.json 에 없다");
+                Require(sp.sightAngle > 0f && sp.vigilanceRadius >= 0f && sp.calmHoldOverride >= -1f && sp.searchOverride >= -1f, "tuning", "종 '" + sp.id + "' 의 수치 범위 오류");
+            }
+            foreach (var id in RequiredSpecies)
+            {
+                Require(ids.Contains(id), "tuning", "필수 종이 없다: " + id);
+                Require(Reactions.rows.Any(r => r.observer == id), "reactions", "필수 종의 반응표 행이 없다: " + id);
+            }
         }
 
-        static T Read<T>(string dir, string name)
+        static void Require(bool ok, string file, string message)
+        {
+            if (!ok) throw new InvalidDataException(file + ".json: " + message);
+        }
+        /// <summary>keyTypes의 공개 필드 이름이 JSON 텍스트에 모두 있어야 한다 (키 오타로 값이 0이 되는 것을 막는다).</summary>
+        static T Read<T>(string dir, string name, params Type[] keyTypes)
         {
             string path = Path.Combine(dir, name + ".json");
             try
             {
-                return JsonUtility.FromJson<T>(File.ReadAllText(path));
+                string text = File.ReadAllText(path);
+                if (keyTypes != null && keyTypes.Length > 0 && keyTypes[0] != null)
+                {
+                    foreach (var kt in keyTypes)
+                        foreach (var f in kt.GetFields(BindingFlags.Public | BindingFlags.Instance))
+                            if (!text.Contains("\"" + f.Name + "\"")) throw new InvalidDataException("필수 키 없음: " + f.Name);
+                }
+                return JsonUtility.FromJson<T>(text);
             }
             catch (Exception e)
             {

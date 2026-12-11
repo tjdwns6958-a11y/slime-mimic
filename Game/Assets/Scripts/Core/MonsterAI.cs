@@ -50,10 +50,29 @@ namespace Slime
         {
             this.store = store;
             SpeciesId = speciesId;
-            if (store.Current.GetSpecies(speciesId) == null) throw new ArgumentException("알 수 없는 종: " + speciesId);
+            if (Species == null) throw new ArgumentException("알 수 없는 종: " + speciesId);
         }
 
-        public SpeciesData Species => store.Current.GetSpecies(SpeciesId);
+        SpeciesData cachedSpecies;
+        int cachedVersion = -1;
+
+        /// <summary>
+        /// 종 데이터. 데이터 버전이 바뀔 때만 다시 찾는다 (호출마다 LINQ를 돌리지 않는다).
+        /// 핫리로드로 종이 사라졌으면 마지막으로 찾은 데이터를 계속 쓴다.
+        /// </summary>
+        public SpeciesData Species
+        {
+            get
+            {
+                if (cachedSpecies == null || cachedVersion != store.Version)
+                {
+                    var s = store.Current.GetSpecies(SpeciesId);
+                    if (s != null) cachedSpecies = s;
+                    cachedVersion = store.Version;
+                }
+                return cachedSpecies;
+            }
+        }
 
         public void Tick(float dt, in Observation obs)
         {

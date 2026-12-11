@@ -122,5 +122,59 @@ namespace Slime.Tests
             }
             finally { Directory.Delete(tmp, true); }
         }
+
+        // 핵심 키 삭제, 키 오타, 종 id 변경, 참조 끊기, 값 순서 위반: 이전 값을 유지하고 LastError를 채운다.
+        [TestCase("thresholds.json", "\"hostile\": 100,", "")]
+        [TestCase("thresholds.json", "\"hostile\"", "\"hostle\"")]
+        [TestCase("thresholds.json", "\"suspicious\": 30", "\"suspicious\": 70")]
+        [TestCase("thresholds.json", "\"searchSeconds\": 10", "\"searchSeconds\": 0")]
+        [TestCase("thresholds.json", "\"vigilanceBonus\"", "\"vigilanceBonu\"")]
+        [TestCase("tuning.json", "\"calmHoldOverride\"", "\"calmHoldOverrid\"")]
+        [TestCase("noise.json", "\"radius\"", "\"radious\"")]
+        [TestCase("noise.json", "\"small\": 3", "\"small\": 30")]
+        [TestCase("tuning.json", "\"releaseRadius\"", "\"releaseRadus\"")]
+        [TestCase("tuning.json", "\"id\": \"duck\"", "\"id\": \"duk\"")]
+        [TestCase("tuning.json", "\"understandingTableId\": \"duck\"", "\"understandingTableId\": \"ducx\"")]
+        [TestCase("tuning.json", "\"species\": [", "\"speciez\": [")]
+        public void HotReload_rejects_broken_values_keeps_previous_and_sets_last_error(string file, string from, string to)
+        {
+            string tmp = Path.Combine(Path.GetTempPath(), "slime_bad_" + System.Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tmp);
+            try
+            {
+                foreach (var f in Directory.GetFiles(TestData.DataDir, "*.json")) File.Copy(f, Path.Combine(tmp, Path.GetFileName(f)));
+                var store = new DataStore(tmp);
+                var before = store.Current;
+                int v0 = store.Version;
+                string path = Path.Combine(tmp, file);
+                string text = File.ReadAllText(path);
+                Assert.IsTrue(text.Contains(from), "시험 전제: 바꿀 문장이 파일에 있다");
+                File.WriteAllText(path, text.Replace(from, to));
+                File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddSeconds(5));
+                store.Tick(0.5f);
+                UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(file));
+                store.Tick(0.016f);
+                Assert.AreSame(before, store.Current, "이전 값 유지");
+                Assert.AreEqual(v0, store.Version);
+                Assert.IsNotNull(store.LastError);
+            }
+            finally { Directory.Delete(tmp, true); }
+        }
+
+        [Test]
+        public void Initial_load_of_broken_data_throws_with_file_name()
+        {
+            string tmp = Path.Combine(Path.GetTempPath(), "slime_init_" + System.Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tmp);
+            try
+            {
+                foreach (var f in Directory.GetFiles(TestData.DataDir, "*.json")) File.Copy(f, Path.Combine(tmp, Path.GetFileName(f)));
+                string path = Path.Combine(tmp, "thresholds.json");
+                File.WriteAllText(path, File.ReadAllText(path).Replace("\"hostile\": 100,", ""));
+                var e = Assert.Throws<InvalidDataException>(() => GameData.Load(tmp));
+                StringAssert.Contains("thresholds", e.Message);
+            }
+            finally { Directory.Delete(tmp, true); }
+        }
     }
 }

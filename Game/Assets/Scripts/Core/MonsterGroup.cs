@@ -22,12 +22,25 @@ namespace Slime
             m.StageChanged += OnStageChanged;
         }
 
+        /// <summary>무리에서 뺀다 (구독 해제). 파괴되는 몬스터는 반드시 부른다.</summary>
+        public bool Remove(MonsterAI m)
+        {
+            int i = members.IndexOf(m);
+            if (i < 0) return false;
+            m.StageChanged -= OnStageChanged;
+            members.RemoveAt(i);
+            return true;
+        }
+
         void OnStageChanged(MonsterAI source, AlertStage old, AlertStage now)
         {
             if (now != AlertStage.Hostile) return;
             if (!source.Species.sendsPropagation) return;
-            foreach (var other in members.ToArray())
+            // 전파 중 무리가 바뀌어도 안전하도록 인덱스로 돈다 (복사 없음). 뒤에서부터 돌면 제거에도 건너뛰지 않는다.
+            for (int i = members.Count - 1; i >= 0; i--)
             {
+                if (i >= members.Count) continue;
+                var other = members[i];
                 if (other == source) continue;
                 if (inRange != null && !inRange(source, other)) continue;
                 other.ReceivePropagation();

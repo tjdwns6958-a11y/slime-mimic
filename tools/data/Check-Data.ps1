@@ -54,6 +54,13 @@ function Num($o, [string]$f, [string]$file, [double]$min = 0, [double]$max = [do
   return $v
 }
 
+# 반응표 값은 정수여야 한다 (반올림하지 않는다). 숫자가 아니거나 소수면 $null
+function IntOf($x) {
+  if ($x -is [int] -or $x -is [long]) { return [int]$x }
+  if (($x -is [double] -or $x -is [decimal]) -and $x -eq [math]::Floor([double]$x)) { return [int]$x }
+  return $null
+}
+
 # ---- 2) 반응표 ----
 $protoObservers = 'mushroom', 'duck', 'bear'
 $protoForms = 'mushroom', 'duck', 'bear'
@@ -72,14 +79,16 @@ if ($d.reactions) {
     if ($vals.Count -ne $forms.Count) { Err "reactions.json: 행 '$obs' 의 values 길이($($vals.Count))가 forms 길이($($forms.Count))와 다릅니다."; continue }
     $maxMimic = -1
     for ($i = 0; $i -lt $forms.Count; $i++) {
-      $v = [int]$vals[$i]
+      $v = IntOf $vals[$i]
+      if ($null -eq $v) { Err "reactions.json: 행 '$obs' 의 칸 '$($forms[$i])' 값 '$($vals[$i])' 는 정수여야 합니다 (반올림하지 않음)."; continue }
       $cell["$obs|$($forms[$i])"] = $v
       $isProto = ($protoObservers -contains $obs) -and ($protoForms -contains $forms[$i])
       if ($v -lt 0) { if ($isProto) { Err "reactions.json: 프로토타입 칸 '$obs' x '$($forms[$i])' 가 비어 있습니다." }; continue }
       if ($v -gt 3) { Err "reactions.json: 모방 칸 '$obs' x '$($forms[$i])'=$v 는 0~3이어야 합니다 (AC-14)." }
       if ($v -gt $maxMimic) { $maxMimic = $v }
     }
-    $s = [int]$row.slime
+    $s = IntOf $row.slime
+    if ($null -eq $s) { Err "reactions.json: 행 '$obs' 의 slime 값 '$($row.slime)' 는 정수여야 합니다 (반올림하지 않음)."; continue }
     $cell["$obs|slime"] = $s
     if ($s -lt 0) { if ($protoObservers -contains $obs) { Err "reactions.json: 프로토타입 칸 '$obs' x 슬라임 이 비어 있습니다." } }
     else {

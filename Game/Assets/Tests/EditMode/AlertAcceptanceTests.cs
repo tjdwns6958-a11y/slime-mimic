@@ -414,5 +414,14 @@ namespace Slime.Tests
             }
             finally { sp.searchOverride = old; }
         }
+
+        // 문서(2-4a)의 리터럴 값과 데이터가 어긋나면 실패한다 (다른 테스트는 데이터로 계산하므로 이 하나가 문서와 데이터의 연결을 지킨다).
+        [Test]
+        public void AC1_to_3_document_literal_rates_match_data()
+        {
+            Assert.AreEqual(-0.5f, ExpectedRate(d, "duck", "duck", 2f, vigilance: false, lone: false), 0.01f, "AC-1");
+            Assert.AreEqual(4.5f, ExpectedRate(d, "duck", "duck", 2f, vigilance: false, lone: true), 0.01f, "AC-2");
+            Assert.AreEqual(22f, ExpectedRate(d, "duck", Forms.Slime, 2f, vigilance: true, lone: false), 0.01f, "AC-3");
+        }
     }
 }
