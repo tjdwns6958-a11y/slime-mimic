@@ -68,14 +68,17 @@ public static class SlimeSceneBuilder
         visual.mushroomBody = mushForm;
         var duckForm = BuildDuckForm(slime.transform, "DuckForm", Mat("DuckBody", new Color(0.97f, 0.88f, 0.35f)), Mat("DuckBeak", new Color(0.95f, 0.5f, 0.1f)));
         visual.duckBody = duckForm;
+        visual.bearBody = BuildBearForm(slime.transform, "BearForm", Mat("BearFur", new Color(0.45f, 0.28f, 0.15f)), Mat("BearSnout", new Color(0.75f, 0.6f, 0.45f)));
         var actorComp = slime.AddComponent<PlayerActor>();
         actorComp.sporeMaterial = Mat("Spore", new Color(0.8f, 1f, 0.6f));
         actorComp.callMaterial = Mat("CallSignal", new Color(1f, 0.9f, 0.4f));
+        actorComp.pawMaterial = Mat("PawStrike", new Color(0.9f, 0.55f, 0.3f));
         var input = slime.AddComponent<SlimeInput>();
         input.actions = actions;
 
         BuildMushrooms();
         BuildDucks();
+        BuildBearZone();
         new GameObject("HUD").AddComponent<GameHud>();
 
         BuildCamera(slime.transform);
@@ -184,6 +187,116 @@ public static class SlimeSceneBuilder
         dlg.height = 2.4f;
         dlg.bubbleMaterial = bubble;
         return go;
+    }
+
+    /// <summary>곰 형태 = 몸(큰 캡슐) + 머리(구) + 귀 둘 + 주둥이(상자). 원점(발)에서 +Z가 앞이다. 플레이어 형태와 몬스터가 함께 쓴다.</summary>
+    static Transform BuildBearForm(Transform parent, string name, Material fur, Material snout)
+    {
+        var root = new GameObject(name).transform;
+        root.SetParent(parent, false);
+        Transform Part(PrimitiveType type, string n, Vector3 pos, Vector3 scale, Material mat)
+        {
+            var p = GameObject.CreatePrimitive(type);
+            p.name = n;
+            p.transform.SetParent(root, false);
+            p.transform.localPosition = pos;
+            p.transform.localScale = scale;
+            Object.DestroyImmediate(p.GetComponent<Collider>());
+            p.GetComponent<Renderer>().sharedMaterial = mat;
+            return p.transform;
+        }
+        Part(PrimitiveType.Capsule, "Body", new Vector3(0f, 0.8f, 0f), new Vector3(1.1f, 0.8f, 1.1f), fur);
+        Part(PrimitiveType.Sphere, "Head", new Vector3(0f, 1.65f, 0.35f), new Vector3(0.7f, 0.65f, 0.7f), fur);
+        Part(PrimitiveType.Sphere, "EarL", new Vector3(-0.25f, 2.0f, 0.3f), new Vector3(0.25f, 0.25f, 0.2f), fur);
+        Part(PrimitiveType.Sphere, "EarR", new Vector3(0.25f, 2.0f, 0.3f), new Vector3(0.25f, 0.25f, 0.2f), fur);
+        Part(PrimitiveType.Cube, "Snout", new Vector3(0f, 1.55f, 0.75f), new Vector3(0.3f, 0.2f, 0.3f), snout);
+        return root;
+    }
+
+    /// <summary>구역 4 곰 영역: 곰 1마리, 양옆 바위 벽, 부서지는 장애물(통나무 더미), 안전 관찰 지점 표시와 가림 바위, 종료 지점 표시.</summary>
+    static void BuildBearZone()
+    {
+        var fur = Mat("BearFur", new Color(0.45f, 0.28f, 0.15f));
+        var snout = Mat("BearSnout", new Color(0.75f, 0.6f, 0.45f));
+        var rock = Mat("Rock", new Color(0.45f, 0.45f, 0.5f));
+        var log = Mat("Log", new Color(0.55f, 0.36f, 0.18f));
+
+        // 곰 (평온 순찰 왕복, 머리 위 표시)
+        var go = new GameObject("Bear");
+        go.transform.SetPositionAndRotation(WorldLayout.BearPatrolA, Quaternion.Euler(0f, 90f, 0f));
+        BuildBearForm(go.transform, "Form", fur, snout);
+        var brain = go.AddComponent<MonsterBrain>();
+        brain.speciesId = "bear";
+        brain.individualId = "bear_1";
+        brain.eyeHeight = 1.5f;
+        var bb = go.AddComponent<BearBehavior>();
+        bb.patrolA = WorldLayout.BearPatrolA; bb.patrolB = WorldLayout.BearPatrolB;
+        var icon = go.AddComponent<MonsterIconView>();
+        icon.height = 2.6f;
+
+        // 양옆 바위 벽 (x 2~20): 장애물을 부숴야만 길이 열린다
+        float wallLen = WorldLayout.WallOuterX - WorldLayout.WallInnerX;
+        float wallX = (WorldLayout.WallOuterX + WorldLayout.WallInnerX) * 0.5f;
+        var walls = new GameObject("BearWalls");
+        Wall(walls, "WallWest", new Vector3(-wallX, WorldLayout.WallHeight / 2, WorldLayout.ObstacleCenter.z), new Vector3(wallLen, WorldLayout.WallHeight, WorldLayout.WallDepth), rock);
+        Wall(walls, "WallEast", new Vector3(wallX, WorldLayout.WallHeight / 2, WorldLayout.ObstacleCenter.z), new Vector3(wallLen, WorldLayout.WallHeight, WorldLayout.WallDepth), rock);
+
+        // 부서지는 장애물: 낮은 상자 콜라이더(플레이어만 막는다) + 통나무 모양 표시
+        var ob = new GameObject("Obstacle");
+        ob.transform.position = WorldLayout.ObstacleCenter;
+        var box = ob.AddComponent<BoxCollider>();
+        box.center = new Vector3(0f, WorldLayout.ObstacleSize.y * 0.5f, 0f);
+        box.size = WorldLayout.ObstacleSize;
+        var vis = new GameObject("Visual");
+        vis.transform.SetParent(ob.transform, false);
+        for (int i = 0; i < 4; i++)
+        {
+            var l = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            l.name = "Log" + (i + 1);
+            l.transform.SetParent(vis.transform, false);
+            bool top = i == 3;
+            l.transform.localPosition = new Vector3(top ? 0f : -1.3f + i * 1.3f, top ? 0.62f : 0.28f, 0f);
+            l.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            l.transform.localScale = new Vector3(0.55f, top ? 1.8f : 1.0f, 0.55f);
+            Object.DestroyImmediate(l.GetComponent<Collider>());
+            l.GetComponent<Renderer>().sharedMaterial = log;
+        }
+        ob.AddComponent<BreakableObstacle>().visual = vis.transform;
+
+        // 곰 안전 관찰 지점 표시 (바닥 원판)와 순찰 오리의 시야를 가리는 낮은 바위
+        var mark = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        mark.name = "BearObservePoint";
+        mark.transform.position = WorldLayout.BearObservePoint + new Vector3(0f, 0.03f, 0f);
+        mark.transform.localScale = new Vector3(1.6f, 0.02f, 1.6f);
+        Object.DestroyImmediate(mark.GetComponent<Collider>());
+        mark.GetComponent<Renderer>().sharedMaterial = Mat("ObserveMark", new Color(0.95f, 0.85f, 0.2f));
+        var cover = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        cover.name = "ObserveCover";   // 콜라이더를 남겨 시야를 막는다
+        cover.transform.position = WorldLayout.ObserveCoverCenter;
+        cover.transform.localScale = WorldLayout.ObserveCoverScale;
+        cover.GetComponent<Renderer>().sharedMaterial = rock;
+
+        // 종료 지점 표시 (기둥 둘과 바닥 줄)
+        var goal = new GameObject("GoalMarker");
+        goal.transform.position = new Vector3(0f, 0f, WorldLayout.GoalZ);
+        var goalMat = Mat("Goal", new Color(0.95f, 0.85f, 0.2f));
+        foreach (float gx in new[] { -2f, 2f })
+        {
+            var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            pole.name = "Pole";
+            pole.transform.SetParent(goal.transform, false);
+            pole.transform.localPosition = new Vector3(gx, 1.5f, 0f);
+            pole.transform.localScale = new Vector3(0.3f, 1.5f, 0.3f);
+            Object.DestroyImmediate(pole.GetComponent<Collider>());
+            pole.GetComponent<Renderer>().sharedMaterial = goalMat;
+        }
+        var line = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        line.name = "Line";
+        line.transform.SetParent(goal.transform, false);
+        line.transform.localPosition = new Vector3(0f, 0.03f, 0f);
+        line.transform.localScale = new Vector3(4f, 0.04f, 0.3f);
+        Object.DestroyImmediate(line.GetComponent<Collider>());
+        line.GetComponent<Renderer>().sharedMaterial = goalMat;
     }
 
     static void BuildMushrooms()

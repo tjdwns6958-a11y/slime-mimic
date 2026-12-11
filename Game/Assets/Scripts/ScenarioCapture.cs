@@ -33,6 +33,7 @@ namespace Slime
             var args = Environment.GetCommandLineArgs();
             int si = Array.IndexOf(args, "-slimeStage");
             if (si >= 0 && si + 1 < args.Length && args[si + 1] == "4") { yield return DuckShots(actor); yield break; }
+            if (si >= 0 && si + 1 < args.Length && args[si + 1] == "5") { yield return BearShots(actor); yield break; }
             var slime = actor.Controller;
             var m = actor.Monsters.Where(b => b.speciesId == "mushroom").OrderBy(b => b.transform.position.x).ToList();
             var target = m[0];
@@ -108,6 +109,69 @@ namespace Slime
             yield return new WaitForSeconds(0.4f);
             Debug.Log("SHOT dialogue stage=" + patrol.AI.Stage + " text=" + patrol.GetComponent<DuckDialogueView>().CurrentText + " visible=" + patrol.GetComponent<DuckDialogueView>().Visible);
             yield return Shot("4-3-dialogue.png");
+            Debug.Log("SHOT done health=" + actor.Session.Health.Current);
+            Application.Quit();
+        }
+
+        /// <summary>5단계 구역 4 촬영: 곰 순찰과 장애물 → 곰 형태 앞발 사용 → 파괴 후 통과로. -slimeStage 5 일 때.</summary>
+        IEnumerator BearShots(PlayerActor actor)
+        {
+            var slime = actor.Controller;
+            var bear = actor.Monsters.First(b => b.speciesId == "bear");
+            var obstacle = FindFirstObjectByType<BreakableObstacle>();
+            void CalmAll() { foreach (var b in actor.Monsters) b.AI.ResetToCalm(); }
+
+            // 1) 곰 순찰과 장애물이 한 화면에 (곰이 보이지 않는 쪽 가장자리 z=64 근처)
+            CalmAll();
+            slime.Teleport(new Vector3(0f, 0f, 65f));
+            yield return new WaitForSeconds(1.2f);
+            CalmAll();
+            Debug.Log("SHOT bear patrol pos=" + bear.transform.position + " stage=" + bear.AI.Stage + " obstacle=" + obstacle.Rules.Current);
+            yield return Shot("5-1-bear-patrol-and-obstacle.png");
+
+            // 2) 곰 형태 되기: 곰 옆(순찰 방향의 수직 3.5m, 시야 밖)에서 모방
+            actor.Session.Understanding.Add("bear", 10f);
+            float giveUp = Time.time + 30f;
+            while (actor.Session.Machine.Form != "bear" && Time.time < giveUp)
+            {
+                CalmAll();
+                slime.Teleport(bear.transform.position + new Vector3(0f, 0f, -3.5f));
+                yield return null;
+                actor.TryMimic();
+                float t = 0f;
+                while (actor.Session.Machine.Form != "bear" && t < 1.4f) { yield return null; t += Time.deltaTime; }
+            }
+            Debug.Log("SHOT bear form=" + actor.Session.Machine.Form);
+            CalmAll();
+
+            // 3) 장애물 앞(z 74)에서 앞발 1회: 흔들림과 체력 2/3
+            slime.Teleport(new Vector3(0f, 0f, 74f));
+            slime.transform.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
+            yield return new WaitForSeconds(0.5f);
+            CalmAll();
+            Debug.Log("SHOT paw used=" + actor.UseSkill() + " obstacle=" + obstacle.Rules.Current);
+            yield return new WaitForSeconds(0.12f);
+            yield return Shot("5-2-paw-attack.png");
+
+            // 4) 두 번 더 때려 부수고 통과로가 열린 모습 (장애물 너머에서 촬영)
+            for (int i = 0; i < 2; i++)
+            {
+                yield return new WaitForSeconds(1.1f);
+                CalmAll();
+                Debug.Log("SHOT paw used=" + actor.UseSkill() + " obstacle=" + obstacle.Rules.Current);
+            }
+            yield return new WaitForSeconds(0.4f);
+            slime.Teleport(new Vector3(0f, 0f, 79f));
+            CalmAll();
+            yield return new WaitForSeconds(0.8f);
+            Debug.Log("SHOT passage broken=" + obstacle.IsBroken + " slimeZ=" + slime.transform.position.z);
+            yield return Shot("5-3-passage-open.png");
+
+            // 5) 종료 지점 (HUD 종료 문구)
+            slime.Teleport(new Vector3(0f, 0f, WorldLayout.GoalZ + 0.5f));
+            yield return new WaitForSeconds(0.8f);
+            Debug.Log("SHOT goal reached=" + actor.Session.GoalReached);
+            yield return Shot("5-4-goal.png");
             Debug.Log("SHOT done health=" + actor.Session.Health.Current);
             Application.Quit();
         }

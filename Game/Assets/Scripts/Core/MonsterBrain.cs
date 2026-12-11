@@ -55,6 +55,7 @@ namespace Slime
                 var c = h.collider;
                 if (c.GetComponentInParent<MonsterBrain>() != null) continue;
                 if (c.GetComponentInParent<SlimeController>() != null) continue;
+                if (c.GetComponentInParent<BreakableObstacle>() != null) continue;   // 장애물은 낮아 시야를 막지 않는다 (플레이어 이동만 막는다)
                 if (ignoreRoot != null && c.transform.IsChildOf(ignoreRoot)) continue;
                 return true;
             }

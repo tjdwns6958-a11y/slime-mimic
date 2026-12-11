@@ -22,9 +22,6 @@ namespace Slime
         /// <summary>리더가 배회하는 중심 (호수 앞).</summary>
         public Vector3 flockHome;
 
-        public const float LeaderSpeedScale = 0.4f;   // 리더 배회는 느리게
-        public const float PatrolSpeedScale = 0.5f;   // 순찰 왕복 속도
-        public const float AlertStopDistance = 2.2f;  // 경계: 이 거리까지 접근해 확인
 
         static readonly List<DuckBehavior> All = new List<DuckBehavior>();
         static readonly Dictionary<int, DuckBehavior> Leaders = new Dictionary<int, DuckBehavior>();
@@ -81,16 +78,17 @@ namespace Slime
                 case AlertStage.Suspicious: FacePlayer(dt); break;
                 case AlertStage.Alert: Approach(sp.patrolSpeed, dt); break;
                 case AlertStage.Hostile: Chase(sp.moveSpeed, dt); break;
-                case AlertStage.Searching: Search(sp.patrolSpeed * 0.5f, dt); break;
+                case AlertStage.Searching: Search(sp.patrolSpeed * DataHotReload.Store.Current.Tuning.duckSearchSpeedScale, dt); break;
             }
         }
 
         // ---- 평온 ----
         void TickCalm(float dt, float speed)
         {
-            if (patrol) { Patrol(speed * PatrolSpeedScale, dt); return; }
+            var t = DataHotReload.Store.Current.Tuning;
+            if (patrol) { Patrol(speed * t.duckPatrolSpeedScale, dt); return; }
             var leader = ResolveLeader(flockId);
-            if (leader == null || leader == this) LeaderWander(speed * LeaderSpeedScale, dt);
+            if (leader == null || leader == this) LeaderWander(speed * t.duckLeaderSpeedScale, dt);
             else Follow(leader, speed, dt);
         }
 
@@ -104,7 +102,7 @@ namespace Slime
                 return;
             }
             Vector3 to = wanderTarget - transform.position; to.y = 0f;
-            if (to.magnitude < 0.2f) { paused = true; pauseTimer = Random.Range(1.5f, 3.5f); return; }
+            if (to.magnitude < 0.2f) { paused = true; pauseTimer = Random.Range(t.duckWanderPauseMin, t.duckWanderPauseMax); return; }
             Step(to.normalized, speed, dt);
         }
 
@@ -149,7 +147,7 @@ namespace Slime
             }
             Vector3 goal = goingToB ? patrolB : patrolA;
             Vector3 to = goal - transform.position; to.y = 0f;
-            if (to.magnitude < 0.15f) { goingToB = !goingToB; paused = true; pauseTimer = 1.5f; return; }
+            if (to.magnitude < 0.15f) { goingToB = !goingToB; paused = true; pauseTimer = DataHotReload.Store.Current.Tuning.duckPatrolPauseSeconds; return; }
             Step(to.normalized, speed, dt);
         }
 
@@ -165,7 +163,7 @@ namespace Slime
         {
             if (Player == null) return;
             Vector3 d = Player.position - transform.position; d.y = 0f;
-            if (d.magnitude > AlertStopDistance) Step(d.normalized, speed, dt);
+            if (d.magnitude > DataHotReload.Store.Current.Tuning.duckAlertStopDistance) Step(d.normalized, speed, dt);
             else if (d.sqrMagnitude > 1e-4f) Rotate(d, dt, 360f);
         }
 
@@ -201,7 +199,7 @@ namespace Slime
 
         void PickSearchTarget()
         {
-            Vector2 r = Random.insideUnitCircle * 3f;
+            Vector2 r = Random.insideUnitCircle * DataHotReload.Store.Current.Tuning.duckSearchRadius;
             searchTarget = Clamp(transform.position + new Vector3(r.x, 0f, r.y));
         }
 
