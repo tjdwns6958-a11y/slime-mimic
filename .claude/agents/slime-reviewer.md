@@ -1,6 +1,7 @@
 ---
 name: slime-reviewer
 description: 슬라임 모방 프로젝트의 점검 담당. 구현 단계가 끝났을 때 산출물을 기준표로 채점하고 근거와 함께 보고한다. 파일을 고치지 않는다.
+model: sonnet
 tools: Read, Grep, Glob, Bash, PowerShell
 skills:
   - superpowers:verification-before-completion
