@@ -1,0 +1,51 @@
+{
+  "note": "수치 조정표: 임시 수치를 모았다 (핫리로드 대상). 종 데이터(species)는 11-8 스키마. calmHoldOverride/searchOverride가 -1이면 thresholds.json 값을 쓴다.",
+  "maxHealth": 100,
+  "warnHealthRatio": 0.5,
+  "forceReleaseHealthRatio": 0.3,
+  "duckDamage": 5,
+  "bearDamage": 25,
+  "bearAttackInterval": 1,
+  "releaseRadius": 8,
+  "clickDistance": 10,
+  "mimicRange": 4,
+  "mimicStartSeconds": 1,
+  "mimicUnlockPercent": 10,
+  "observeSeconds": 4,
+  "observeGain": 5,
+  "observePerIndividualMax": 20,
+  "observePerSpeciesMax": 40,
+  "clickGain": 5,
+  "slimeSpeed": 3,
+  "obstacleHealth": 3,
+  "pawDamage": 1,
+  "species": [
+    {
+      "id": "mushroom", "shape": "capsule_hemisphere",
+      "moveSpeed": 1, "patrolSpeed": 1, "vigilanceRadius": 0, "sightDistance": 8, "sightAngle": 120,
+      "sendsPropagation": true, "receivesPropagation": true,
+      "canMove": true, "socialInfiltration": false, "nocturnal": false, "loneSuspicionWeight": false, "unmimickable": false,
+      "noiseSkills": [ { "skillId": "spore_heal", "noise": "none" } ],
+      "understandingTableId": "mushroom", "calmHoldOverride": -1, "searchOverride": -1,
+      "moduleCalm": "spore_idle", "moduleSuspicious": "freeze_look", "moduleAlert": "cringe", "moduleHostile": "flee_spread", "moduleSearching": "look_around"
+    },
+    {
+      "id": "duck", "shape": "two_capsules",
+      "moveSpeed": 3, "patrolSpeed": 3, "vigilanceRadius": 6, "sightDistance": 8, "sightAngle": 120,
+      "sendsPropagation": true, "receivesPropagation": true,
+      "canMove": true, "socialInfiltration": true, "nocturnal": false, "loneSuspicionWeight": true, "unmimickable": false,
+      "noiseSkills": [ { "skillId": "call_signal", "noise": "small" } ],
+      "understandingTableId": "duck", "calmHoldOverride": -1, "searchOverride": -1,
+      "moduleCalm": "follow_flock", "moduleSuspicious": "freeze_look", "moduleAlert": "approach_check", "moduleHostile": "chase_spread", "moduleSearching": "scatter_search"
+    },
+    {
+      "id": "bear", "shape": "large_capsule",
+      "moveSpeed": 3, "patrolSpeed": 2, "vigilanceRadius": 8, "sightDistance": 8, "sightAngle": 120,
+      "sendsPropagation": false, "receivesPropagation": false,
+      "canMove": true, "socialInfiltration": false, "nocturnal": false, "loneSuspicionWeight": false, "unmimickable": false,
+      "noiseSkills": [ { "skillId": "paw_attack", "noise": "medium" }, { "skillId": "roar", "noise": "large" } ],
+      "understandingTableId": "bear", "calmHoldOverride": -1, "searchOverride": -1,
+      "moduleCalm": "territory_patrol", "moduleSuspicious": "freeze_look", "moduleAlert": "approach_check", "moduleHostile": "chase_alone", "moduleSearching": "patrol_border"
+    }
+  ]
+}

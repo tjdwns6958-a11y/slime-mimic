@@ -1,0 +1,20 @@
+{
+  "note": "상태 전이 임계값과 시간값 (02-핵심규칙.md 2-4, 2-4a, 경계 시간값 보충).",
+  "suspicious": 30,
+  "alert": 60,
+  "hostile": 100,
+  "calmHoldSeconds": 3,
+  "searchSeconds": 10,
+  "searchStartSuspicion": 55,
+  "naturalDecay": 3,
+  "vigilanceBonus": 5,
+  "loneBonus": 5,
+  "sightNearDistance": 3,
+  "sightFarDistance": 8,
+  "sightNearValue": 10,
+  "sightAngleDegrees": 120,
+  "alertConfirmSeconds": 2,
+  "releaseBlockedSightBonus": 40,
+  "rediscoverBaseSeconds": 1,
+  "witnessLevelBonus": 1
+}
