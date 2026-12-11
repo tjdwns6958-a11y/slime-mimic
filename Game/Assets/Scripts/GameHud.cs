@@ -10,7 +10,7 @@ namespace Slime
     {
         PlayerActor actor;
         Texture2D vignette;
-        GUIStyle label, small, msg, endMsg, summaryTitle;
+        GUIStyle label, small, msg, endMsg, summaryTitle, objStyle, markStyle;
 
         void Awake()
         {
@@ -106,11 +106,73 @@ namespace Slime
                 GUI.Label(new Rect(x, 298, 760, 28), SkillMessage(a.LastSkillResult, s.Machine.Form, s), msg);
             }
 
+            DrawObjective(a, s);
+
             // 한 판 종료 요약 화면 (6단계, 11-5): 판이 끝나면 기록을 보이고 F1로 처음부터 다시 시작한다
             if (a.Metrics != null && a.Metrics.Ended) DrawSummary(a.Metrics);
 
             GUI.Label(new Rect(x, Screen.height - 44, 1200, 24),
                 "WASD move | Left click: inspect (10m) | E mimic (4m) | Q release | F skill | F1 return | F2 +10% mushroom | F3 -10 HP | F4 duck 60%", small);
+        }
+
+        // 목표 안내 (사용자 평가 "목표가 안 보임" 대응): 화면 위 가운데에 지금 할 일, 목표 위치에 표식이나 방향 화살표
+        void DrawObjective(PlayerActor a, GameSession s)
+        {
+            bool broken = false;
+            foreach (var o in BreakableObstacle.All) if (o != null && o.IsBroken) { broken = true; break; }
+            var step = ObjectiveGuide.Compute(a.transform.position.z, broken, s.GoalReached, s, WorldLayout.ObjectiveZones);
+            if (step == ObjectiveStep.Done) return;
+            if (objStyle == null)
+            {
+                objStyle = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, font = KoreanFont.Get(), alignment = TextAnchor.MiddleCenter, wordWrap = true };
+                objStyle.normal.textColor = new Color(1f, 0.95f, 0.5f);
+                markStyle = new GUIStyle(objStyle) { fontSize = 40 };
+            }
+            string text = "목표 " + ObjectiveGuide.Number(step) + "/" + ObjectiveGuide.Total + "   " + ObjectiveGuide.Text(step);
+            float w = Mathf.Min(980f, Screen.width - 480f);   // 왼쪽 이해도 막대(약 440px)를 피한다
+            var panel = new Rect(Mathf.Max((Screen.width - w) * 0.5f, 460f), 12f, w, 60f);
+            GUI.color = new Color(0f, 0f, 0f, 0.65f);
+            GUI.DrawTexture(panel, Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            GUI.Label(panel, text, objStyle);
+
+            var cam = Camera.main;
+            if (cam == null) return;
+            var target = WorldLayout.ObjectiveTarget(step) + Vector3.up * 1.5f;
+            // 버섯·곰 모방 단계는 고정 위치 대신 가장 가까운 그 종을 가리킨다
+            string near = step == ObjectiveStep.ObserveMushroom || step == ObjectiveStep.MimicMushroom ? "mushroom" : step == ObjectiveStep.MimicBear ? "bear" : null;
+            if (near != null)
+            {
+                float best = float.MaxValue;
+                foreach (var b in a.Monsters)
+                {
+                    if (b == null || b.speciesId != near) continue;
+                    float dd = (b.transform.position - a.transform.position).sqrMagnitude;
+                    if (dd < best) { best = dd; target = b.transform.position + Vector3.up * 1.5f; }
+                }
+            }
+            var sp = cam.WorldToScreenPoint(target);
+            var gui = new Vector2(sp.x, Screen.height - sp.y);
+            const float margin = 60f;
+            bool onScreen = sp.z > 0f && gui.x > margin && gui.x < Screen.width - margin && gui.y > margin + 50f && gui.y < Screen.height - margin;
+            if (onScreen)
+            {
+                float bob = Mathf.Sin(Time.time * 4f) * 8f;
+                GUI.Label(new Rect(gui.x - 30f, gui.y - 60f + bob, 60f, 50f), "▼", markStyle);
+                return;
+            }
+            // 화면 밖: 화면 중심(슬라임) 둘레 원 위에 목표 쪽 화살표 (가장자리는 왼쪽 위 HUD와 겹친다)
+            var center = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            var dir = gui - center;
+            if (sp.z < 0f) dir = -dir;
+            if (dir.sqrMagnitude < 1f) dir = Vector2.down;
+            dir.Normalize();
+            var pos = center + dir * Mathf.Min(Screen.width, Screen.height) * 0.4f;
+            float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;   // "▲"는 위(-y)를 가리킨다
+            var m = GUI.matrix;
+            GUIUtility.RotateAroundPivot(angle, pos);
+            GUI.Label(new Rect(pos.x - 30f, pos.y - 25f, 60f, 50f), "▲", markStyle);
+            GUI.matrix = m;
         }
 
         /// <summary>한 판 요약 화면의 줄들 (제목, 소요 시간, 의심 횟수, 적대 경험, 사망 수, 이해도 변화, 안내). 시험도 이 줄을 본다.</summary>
