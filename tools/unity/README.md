@@ -48,3 +48,7 @@ EditMode / PlayMode 테스트용 `.asmdef`는 `UnityEngine.TestRunner`, `UnityEd
 - 시험 결과: 프로젝트 패널에서 씬을 열고, Game 탭에서 Play를 눌러 HUD(HP 막대), 큐브, 바닥이 그려지는 것을 확인하고, Play를 멈췄다.
 - 에디터 창이 열려 있는 동안의 배치 실행은 위의 `-UseCopy`로 한다 (실제 창으로 시험: 옵션 없이는 거부, `-UseCopy`는 EditMode 테스트 2개 통과).
 - Unity 라이선스(Hub 로그인)가 풀리면 모든 모드가 `No valid Unity Editor license` 로 실패한다. Hub에서 다시 로그인한다.
+
+## Push 관문 (2026-12-11)
+`tools/unity/Run-UnityGate.ps1`가 `Game/`의 Compile, EditMode, PlayMode 테스트를 차례로 돌린다. `Sync-Github.ps1 -Mode Push`가 문서 점검 다음에 부르며, 실패하면 푸시가 중단된다 (`-SkipUnity`로 생략, `Game/`이 없으면 건너뜀). PowerShell 실행 정책 때문에 스크립트가 막히면 `powershell -ExecutionPolicy Bypass -File ...`로 부른다.
+- URP 프로젝트에서 스크린샷의 첫 렌더가 모든 물체를 한 색으로 찍는 일이 있어 `SlimeCapture.cs`는 카메라를 두 번 그린다.

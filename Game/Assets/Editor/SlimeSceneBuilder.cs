@@ -1,0 +1,177 @@
+using System.IO;
+using Unity.Cinemachine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using Slime;
+
+/// <summary>1단계 씬과 입력 액션 자산을 코드로 만든다. 실행: -Mode Execute -Method SlimeSceneBuilder.Build</summary>
+public static class SlimeSceneBuilder
+{
+    const string ScenePath = "Assets/Scenes/Main.unity";
+    const string ActionsPath = "Assets/Input/Slime.inputactions";
+    const string MatDir = "Assets/Materials";
+
+    public static void Build()
+    {
+        Directory.CreateDirectory("Assets/Input");
+        Directory.CreateDirectory(MatDir);
+        var actions = BuildInputActions();
+
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+        var light = new GameObject("Directional Light");
+        var l = light.AddComponent<Light>();
+        l.type = LightType.Directional;
+        l.intensity = 1.2f;
+        light.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+
+        // 평지 (x -20~20, z -20~100, y=0). Plane 기본 크기 10x10.
+        var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        ground.name = "Ground";
+        ground.transform.position = new Vector3(0f, 0f, 40f);
+        ground.transform.localScale = new Vector3(4f, 1f, 12f);
+        ground.GetComponent<Renderer>().sharedMaterial = Mat("Ground", new Color(0.35f, 0.42f, 0.3f));
+
+        Color[] zoneColors = {
+            new Color(0.55f, 0.75f, 0.45f), new Color(0.75f, 0.7f, 0.4f),
+            new Color(0.55f, 0.6f, 0.8f), new Color(0.8f, 0.5f, 0.5f) };
+        for (int i = 0; i < 4; i++)
+        {
+            var zone = new GameObject("Zone" + (i + 1));
+            zone.transform.position = new Vector3(0f, 0f, WorldLayout.ZoneCenterZ[i]);
+            var tile = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            tile.name = "Floor";
+            tile.transform.SetParent(zone.transform, false);
+            tile.transform.localPosition = new Vector3(0f, 0.01f, 0f);
+            tile.transform.localScale = new Vector3(WorldLayout.ZoneSize, 0.02f, WorldLayout.ZoneSize);
+            Object.DestroyImmediate(tile.GetComponent<Collider>());
+            tile.GetComponent<Renderer>().sharedMaterial = Mat("Zone" + (i + 1), zoneColors[i]);
+        }
+
+        BuildCave();
+
+        var slime = new GameObject("Slime");
+        slime.transform.SetPositionAndRotation(WorldLayout.Checkpoint, Quaternion.identity);
+        var body = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        body.name = "Body";
+        body.transform.SetParent(slime.transform, false);
+        body.transform.localPosition = new Vector3(0f, 0.5f, 0f);
+        Object.DestroyImmediate(body.GetComponent<Collider>());
+        body.GetComponent<Renderer>().sharedMaterial = Mat("Slime", new Color(0.3f, 0.9f, 0.5f));
+        slime.AddComponent<SlimeController>();
+        var input = slime.AddComponent<SlimeInput>();
+        input.actions = actions;
+
+        BuildCamera(slime.transform);
+
+        Directory.CreateDirectory("Assets/Scenes");
+        EditorSceneManager.SaveScene(scene, ScenePath);
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        AssetDatabase.SaveAssets();
+        Debug.Log("SlimeSceneBuilder: " + ScenePath + " 생성 완료");
+    }
+
+    static void BuildCave()
+    {
+        var cave = new GameObject("Cave");
+        float h = WorldLayout.CaveWallHeight, t = 0.3f;
+        float zc = (WorldLayout.CaveZMin + WorldLayout.CaveZMax) * 0.5f;
+        float depth = WorldLayout.CaveZMax - WorldLayout.CaveZMin;
+        float w = WorldLayout.CaveHalfWidth * 2f;
+        var mat = Mat("CaveWall", new Color(0.4f, 0.37f, 0.35f));
+        Wall(cave, "WallWest", new Vector3(-WorldLayout.CaveHalfWidth, h / 2, zc), new Vector3(t, h, depth), mat);
+        Wall(cave, "WallEast", new Vector3(WorldLayout.CaveHalfWidth, h / 2, zc), new Vector3(t, h, depth), mat);
+        Wall(cave, "WallSouth", new Vector3(0f, h / 2, WorldLayout.CaveZMin), new Vector3(w, h, t), mat);
+        // 입구는 +Z쪽. 북쪽 벽은 가운데 2m를 비운다.
+        float side = (w - WorldLayout.CaveEntranceWidth) / 2f;
+        float off = WorldLayout.CaveEntranceWidth / 2f + side / 2f;
+        Wall(cave, "WallNorthLeft", new Vector3(-off, h / 2, WorldLayout.CaveZMax), new Vector3(side, h, t), mat);
+        Wall(cave, "WallNorthRight", new Vector3(off, h / 2, WorldLayout.CaveZMax), new Vector3(side, h, t), mat);
+    }
+
+    static void Wall(GameObject parent, string name, Vector3 pos, Vector3 scale, Material mat)
+    {
+        var w = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        w.name = name;
+        w.transform.SetParent(parent.transform, false);
+        w.transform.localPosition = pos;
+        w.transform.localScale = scale;
+        w.GetComponent<Renderer>().sharedMaterial = mat;
+    }
+
+    static void BuildCamera(Transform target)
+    {
+        var rot = Quaternion.Euler(WorldLayout.CameraPitch, WorldLayout.CameraYaw, 0f);
+        var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
+        var cam = camGo.AddComponent<Camera>();
+        cam.orthographic = true;
+        cam.orthographicSize = WorldLayout.CameraOrthoSize;
+        cam.farClipPlane = 100f;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0.1f, 0.12f, 0.15f);
+        camGo.AddComponent<AudioListener>();
+        camGo.AddComponent<CinemachineBrain>();
+        camGo.transform.rotation = rot;
+        camGo.transform.position = target.position - rot * Vector3.forward * WorldLayout.CameraDistance;
+
+        var vcamGo = new GameObject("CM Follow Camera");
+        vcamGo.transform.rotation = rot;
+        vcamGo.transform.position = camGo.transform.position;
+        var vcam = vcamGo.AddComponent<CinemachineCamera>();
+        vcam.Follow = target;
+        var lens = vcam.Lens;
+        lens.ModeOverride = LensSettings.OverrideModes.Orthographic;
+        lens.OrthographicSize = WorldLayout.CameraOrthoSize;
+        lens.NearClipPlane = 0.3f;
+        lens.FarClipPlane = 100f;
+        vcam.Lens = lens;
+        var follow = vcamGo.AddComponent<CinemachineFollow>();
+        follow.FollowOffset = -(rot * Vector3.forward) * WorldLayout.CameraDistance;
+        var tracker = follow.TrackerSettings;
+        tracker.BindingMode = Unity.Cinemachine.TargetTracking.BindingMode.WorldSpace;
+        tracker.PositionDamping = Vector3.one * WorldLayout.CameraDamping;
+        follow.TrackerSettings = tracker;
+    }
+
+    static Material Mat(string name, Color c)
+    {
+        string path = $"{MatDir}/{name}.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null)
+        {
+            m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            AssetDatabase.CreateAsset(m, path);
+        }
+        m.SetColor("_BaseColor", c);
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    static InputActionAsset BuildInputActions()
+    {
+        var asset = ScriptableObject.CreateInstance<InputActionAsset>();
+        asset.name = "Slime";
+        var map = asset.AddActionMap("Gameplay");
+
+        var move = map.AddAction("Move", InputActionType.Value);
+        move.AddCompositeBinding("2DVector")
+            .With("Up", "<Keyboard>/w").With("Down", "<Keyboard>/s")
+            .With("Left", "<Keyboard>/a").With("Right", "<Keyboard>/d");
+        move.AddBinding("<Gamepad>/leftStick");
+
+        map.AddAction("Interact", InputActionType.Button, "<Mouse>/leftButton");
+        map.AddAction("Mimic", InputActionType.Button, "<Keyboard>/e");
+        map.AddAction("Release", InputActionType.Button, "<Keyboard>/q");
+        map.AddAction("Skill1", InputActionType.Button, "<Keyboard>/f");
+        map.AddAction("DebugReturn", InputActionType.Button, "<Keyboard>/f1");
+        map.AddAction("DebugUnderstanding", InputActionType.Button, "<Keyboard>/f2");
+
+        File.WriteAllText(ActionsPath, asset.ToJson());
+        Object.DestroyImmediate(asset);
+        AssetDatabase.ImportAsset(ActionsPath, ImportAssetOptions.ForceUpdate);
+        return AssetDatabase.LoadAssetAtPath<InputActionAsset>(ActionsPath);
+    }
+}

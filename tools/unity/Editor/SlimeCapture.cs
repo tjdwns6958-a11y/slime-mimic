@@ -55,6 +55,8 @@ public static class SlimeCapture
             }
             Canvas.ForceUpdateCanvases();
 
+            // URP는 편집 모드 첫 렌더에서 재질별 값이 반영되지 않아 모든 물체가 한 색으로 찍히는 일이 있어 두 번 그린다 (2026-12-11 시험).
+            cam.Render();
             cam.Render();
             RenderTexture.active = rt;
             var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
