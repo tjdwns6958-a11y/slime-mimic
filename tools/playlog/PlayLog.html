@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>플레이 기록기</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#16181d;--panel:#1f232b;--panel2:#272c36;--line:#343b48;--fg:#e8eaf0;--dim:#9aa3b2;--acc:#ffb020;--ok:#4cc38a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Malgun Gothic",system-ui,sans-serif;height:100vh;display:grid;grid-template-columns:260px 1fr 340px;grid-template-rows:auto 1fr}
+header{grid-column:1/4;display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:15px;margin:0 8px 0 0}
+button,select,input,textarea{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+button.on{background:var(--acc);color:#111;border-color:var(--acc)}
+button.pri{background:var(--ok);color:#06210f;border-color:var(--ok);font-weight:700}
+button.rec{background:#d33;border-color:#d33}
+textarea{width:100%;resize:vertical;min-height:54px}
+input[type=text],input[type=date],select{width:100%}
+aside{background:var(--panel);overflow:auto;padding:10px}
+#left{border-right:1px solid var(--line)}#right{border-left:1px solid var(--line)}
+main{overflow:auto;padding:12px;position:relative}
+label{display:block;color:var(--dim);font-size:12px;margin:8px 0 2px}
+.ent{display:flex;gap:8px;padding:6px;border:1px solid var(--line);border-radius:8px;margin:6px 0;cursor:pointer;background:var(--panel2)}
+.ent.sel{border-color:var(--acc)}
+.ent img,.ent .ph{width:64px;height:44px;object-fit:cover;border-radius:4px;background:#000;flex:none}
+.ent .t{font-size:12px;overflow:hidden}.ent .t b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.ent .t span{color:var(--dim)}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
+.stage{position:relative;display:inline-block;max-width:100%;line-height:0}
+canvas{max-width:100%;border:1px solid var(--line);background:#000;cursor:crosshair;touch-action:none}
+video{max-width:100%;max-height:60vh;background:#000;border:1px solid var(--line)}
+.ann{border:1px solid var(--line);border-radius:8px;padding:6px;margin:6px 0;background:var(--panel2)}
+.ann.sel{border-color:var(--acc)}
+.ann .h{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.badge{display:inline-block;min-width:22px;height:22px;border-radius:11px;background:var(--acc);color:#111;font-weight:700;text-align:center;line-height:22px;padding:0 5px}
+.empty{color:var(--dim);padding:40px;text-align:center;border:2px dashed var(--line);border-radius:12px}
+.hint{color:var(--dim);font-size:12px}
+.mark{display:flex;gap:6px;margin:4px 0;align-items:center}.mark input{flex:1}.mark button{padding:2px 8px}
+h3{margin:12px 0 4px;font-size:13px;color:var(--acc)}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#000c;padding:8px 16px;border-radius:8px;display:none;z-index:9}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎮 플레이 기록기</h1>
+  <select id="sessSel" style="width:200px"></select>
+  <button id="newSess">새 세션</button>
+  <span style="flex:1"></span>
+  <button id="addFile">파일 추가</button>
+  <button id="scrStart">화면 공유 시작</button>
+  <button id="snap" disabled>📸 스냅샷</button>
+  <button id="recBtn" disabled>⏺ 녹화</button>
+  <button id="exportBtn" class="pri">내보내기 (.md)</button>
+  <input id="fileIn" type="file" accept="image/*,video/*" multiple hidden>
+</header>
+
+<aside id="left">
+  <h3 style="margin-top:0">세션 정보</h3>
+  <label>게임 이름</label><input type="text" id="sGame">
+  <label>세션 제목</label><input type="text" id="sTitle">
+  <label>날짜 / 버전·플레이 시간</label>
+  <div style="display:flex;gap:4px"><input type="date" id="sDate"><input type="text" id="sVer" placeholder="v1.0 / 40분"></div>
+  <label>총평 (이 세션에서 가장 크게 느낀 것)</label><textarea id="sSum"></textarea>
+  <label>나중에 찾아볼 질문</label><textarea id="sQ"></textarea>
+  <h3>기록 목록 <span class="hint">(Ctrl+V 붙여넣기 / 끌어다 놓기)</span></h3>
+  <div id="entList"></div>
+</aside>
+
+<main id="main"></main>
+
+<aside id="right">
+  <div id="rightBody"></div>
+</aside>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const CATS=["조작·이동","목표·안내(UX)","UI·HUD","전투·상호작용","성장·보상","레벨·맵 설계","적 AI·반응","연출·피드백","난이도·밸런스","재미 포인트","불편·문제점","기타"];
+const FEEL=["","재미있다","평범","답답하다","헷갈린다","지루하다","감탄"];
+const COLORS=["#ffb020","#ff5a5a","#4cc3ff","#7be07b","#e07bff"];
+let S=null, curId=null, tool="pin", color=COLORS[0], drag=null, selAnn=-1;
+let sessions=[];
+
+/* ---------- IndexedDB ---------- */
+let db;
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open("playlog",1);r.onupgradeneeded=()=>r.result.createObjectStore("s",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+const tx=(m)=>db.transaction("s",m).objectStore("s");
+const dbAll=()=>new Promise(r=>{const q=tx("readonly").getAll();q.onsuccess=()=>r(q.result)});
+const dbPut=o=>new Promise(r=>{const q=tx("readwrite").put(o);q.onsuccess=()=>r()});
+let st=null;function save(){clearTimeout(st);st=setTimeout(()=>{S.updated=Date.now();dbPut(S)},400)}
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",2500)}
+const uid=()=>Math.random().toString(36).slice(2,9);
+const today=()=>new Date().toISOString().slice(0,10);
+
+/* ---------- 세션 ---------- */
+function newSession(){return {id:uid(),game:"",title:"플레이 기록",date:today(),ver:"",summary:"",questions:"",entries:[],updated:Date.now()}}
+function renderSessSel(){
+  $("#sessSel").innerHTML=sessions.map(s=>`<option value="${s.id}">${esc((s.game?s.game+" - ":"")+s.title)} (${s.date})</option>`).join("");
+  $("#sessSel").value=S.id;
+}
+function loadSession(s){S=s;curId=S.entries[0]?.id||null;selAnn=-1;
+  $("#sGame").value=S.game;$("#sTitle").value=S.title;$("#sDate").value=S.date;$("#sVer").value=S.ver;$("#sSum").value=S.summary;$("#sQ").value=S.questions;
+  renderSessSel();renderAll()}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+for(const [id,k] of [["sGame","game"],["sTitle","title"],["sDate","date"],["sVer","ver"],["sSum","summary"],["sQ","questions"]])
+  $("#"+id).addEventListener("input",e=>{S[k]=e.target.value;save();if(k!="summary"&&k!="questions")renderSessSel()});
+$("#sessSel").onchange=e=>loadSession(sessions.find(s=>s.id==e.target.value));
+$("#newSess").onclick=async()=>{const s=newSession();sessions.unshift(s);await dbPut(s);loadSession(s)};
+
+/* ---------- 기록 추가 ---------- */
+const fmtT=t=>{t=Math.floor(t);return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0")};
+function addEntry(e){S.entries.push(Object.assign({id:uid(),title:"",category:CATS[0],feel:"",what:"",why:"",apply:"",anns:[],marks:[]},e));
+  curId=S.entries[S.entries.length-1].id;selAnn=-1;save();renderAll()}
+async function addBlob(blob,name){
+  const base=(name||"").replace(/\.[^.]+$/,"");
+  if(blob.type.startsWith("image/")) addEntry({type:"image",blob,title:base});
+  else if(blob.type.startsWith("video/")) addEntry({type:"video",blob,title:base});
+  else toast("이미지나 영상만 추가할 수 있습니다: "+(name||blob.type));
+}
+$("#addFile").onclick=()=>$("#fileIn").click();
+$("#fileIn").onchange=async e=>{for(const f of e.target.files)await addBlob(f,f.name);e.target.value=""};
+addEventListener("paste",async e=>{if(/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&!e.clipboardData.files.length)return;
+  for(const it of e.clipboardData.items)if(it.type.startsWith("image/")){e.preventDefault();await addBlob(it.getAsFile(),"붙여넣기 "+new Date().toTimeString().slice(0,8))}});
+addEventListener("dragover",e=>e.preventDefault());
+addEventListener("drop",async e=>{e.preventDefault();for(const f of e.dataTransfer.files)await addBlob(f,f.name)});
+
+/* ---------- 화면 공유 / 스냅샷 / 녹화 ---------- */
+let stream=null,rec=null,chunks=[],scrVid=null;
+$("#scrStart").onclick=async()=>{
+  if(stream){stream.getTracks().forEach(t=>t.stop());return}
+  try{stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:true});}catch(err){toast("화면 공유 취소됨");return}
+  scrVid=document.createElement("video");scrVid.muted=true;scrVid.srcObject=stream;await scrVid.play();
+  $("#scrStart").textContent="화면 공유 중지";$("#snap").disabled=false;$("#recBtn").disabled=false;
+  stream.getVideoTracks()[0].onended=()=>{if(rec&&rec.state!="inactive")rec.stop();stream=null;scrVid=null;$("#scrStart").textContent="화면 공유 시작";$("#snap").disabled=true;$("#recBtn").disabled=true};
+};
+$("#snap").onclick=()=>{const c=document.createElement("canvas");c.width=scrVid.videoWidth;c.height=scrVid.videoHeight;c.getContext("2d").drawImage(scrVid,0,0);
+  c.toBlob(b=>addBlob(b,"스냅샷 "+new Date().toTimeString().slice(0,8)),"image/png")};
+$("#recBtn").onclick=()=>{
+  if(rec&&rec.state=="recording"){rec.stop();return}
+  chunks=[];const mt=["video/webm;codecs=vp9,opus","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
+  rec=new MediaRecorder(stream,{mimeType:mt,videoBitsPerSecond:4e6});
+  rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  rec.onstop=()=>{$("#recBtn").textContent="⏺ 녹화";$("#recBtn").classList.remove("rec");
+    if(chunks.length)addBlob(new Blob(chunks,{type:"video/webm"}),"녹화 "+new Date().toTimeString().slice(0,8)+".webm")};
+  rec.start(1000);$("#recBtn").textContent="⏹ 녹화 중지";$("#recBtn").classList.add("rec");
+};
+
+/* ---------- 목록 렌더 ---------- */
+const urlCache=new WeakMap();
+function url(b){if(!urlCache.has(b))urlCache.set(b,URL.createObjectURL(b));return urlCache.get(b)}
+const cur=()=>S.entries.find(e=>e.id==curId);
+function renderAll(){renderList();renderMain();renderRight()}
+function renderList(){
+  $("#entList").innerHTML=S.entries.map((e,i)=>`<div class="ent ${e.id==curId?"sel":""}" data-id="${e.id}">
+    ${e.type=="image"?`<img src="${url(e.blob)}">`:`<div class="ph">🎞</div>`}
+    <div class="t"><b>${i+1}. ${esc(e.title||"(제목 없음)")}</b><span>${e.type=="image"?"주석 "+e.anns.length:"메모 "+e.marks.length}개 · ${esc(e.category)}</span></div></div>`).join("")
+    ||`<div class="hint">아직 없음. 스크린샷을 붙여넣거나 파일을 끌어다 놓으세요.</div>`;
+  document.querySelectorAll(".ent").forEach(d=>d.onclick=()=>{curId=d.dataset.id;selAnn=-1;renderAll()});
+}
+
+/* ---------- 메인: 이미지 주석 / 영상 ---------- */
+let img=null,cv=null,vid=null;
+function renderMain(){
+  const e=cur(),m=$("#main");
+  if(!e){m.innerHTML=`<div class="empty">📋 기록할 장면이 없습니다.<br><br>① 게임을 켠 채 <b>Win+Shift+S</b>(또는 ShareX)로 캡처 → 여기서 <b>Ctrl+V</b><br>② 영상 파일을 끌어다 놓기<br>③ 위의 <b>화면 공유 시작</b> → 📸 스냅샷 / ⏺ 녹화</div>`;return}
+  const head=`<div class="toolbar"><input type="text" id="eTitle" style="flex:1;min-width:200px" placeholder="이 장면의 제목 (예: 튜토리얼 첫 적 조우)" value="${esc(e.title)}">
+    <select id="eCat" style="width:150px">${CATS.map(c=>`<option ${c==e.category?"selected":""}>${c}</option>`).join("")}</select>
+    <select id="eFeel" style="width:110px">${FEEL.map(c=>`<option ${c==e.feel?"selected":""} value="${c}">${c||"느낌 선택"}</option>`).join("")}</select>
+    <button id="eDel">기록 삭제</button></div>`;
+  if(e.type=="image"){
+    m.innerHTML=head+`<div class="toolbar">
+      ${[["pin","① 번호 핀"],["arrow","→ 화살표"],["rect","▭ 박스"],["pen","✎ 펜"]].map(([k,n])=>`<button data-tool="${k}" class="${tool==k?"on":""}">${n}</button>`).join("")}
+      ${COLORS.map(c=>`<button data-color="${c}" style="background:${c};width:22px;height:22px;padding:0;border-radius:11px;${c==color?"outline:2px solid #fff":""}"></button>`).join("")}
+      <button id="undo">되돌리기 (Ctrl+Z)</button><span class="hint">장면 위를 클릭/드래그 → 오른쪽에서 글 작성</span></div>
+      <div class="stage"><canvas id="cv"></canvas></div>`;
+    img=new Image();img.onload=()=>{cv=$("#cv");cv.width=img.naturalWidth;cv.height=img.naturalHeight;draw();bindCanvas()};img.src=url(e.blob);
+  }else{
+    m.innerHTML=head+`<video id="vid" controls src="${url(e.blob)}"></video>
+      <div class="toolbar" style="margin-top:8px"><button id="vMark" class="pri">⏱ 현재 시점에 메모 추가</button><button id="vFrame">🖼 현재 프레임을 주석용 이미지로</button>
+      <span class="hint">영상은 메모(시간+글)로, 중요한 순간은 프레임으로 떼어 그림 주석을 답니다.</span></div>`;
+    vid=$("#vid");$("#vMark").onclick=()=>{e.marks.push({t:vid.currentTime,note:""});save();renderRight(true)};
+    $("#vFrame").onclick=()=>{const c=document.createElement("canvas");c.width=vid.videoWidth;c.height=vid.videoHeight;c.getContext("2d").drawImage(vid,0,0);
+      const t=vid.currentTime,from=e.title;c.toBlob(b=>addEntry({type:"image",blob:b,title:`${from||"영상"} ${fmtT(t)}`,category:e.category}),"image/png")};
+  }
+  $("#eTitle").oninput=ev=>{e.title=ev.target.value;save();renderList()};
+  $("#eCat").onchange=ev=>{e.category=ev.target.value;save();renderList()};
+  $("#eFeel").onchange=ev=>{e.feel=ev.target.value;save()};
+  $("#eDel").onclick=()=>{if(!confirm("이 기록을 삭제할까요?"))return;S.entries=S.entries.filter(x=>x!=e);curId=S.entries[0]?.id||null;save();renderAll()};
+  m.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;m.querySelectorAll("[data-tool]").forEach(x=>x.classList.toggle("on",x==b))});
+  m.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{color=b.dataset.color;m.querySelectorAll("[data-color]").forEach(x=>x.style.outline=x==b?"2px solid #fff":"")});
+  if($("#undo"))$("#undo").onclick=undo;
+}
+function undo(){const e=cur();if(!e||e.type!="image"||!e.anns.length)return;e.anns.pop();selAnn=-1;save();draw();renderRight();renderList()}
+addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key=="z"&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();undo()}});
+
+/* ---------- 그리기 ---------- */
+function drawAnns(ctx,anns,W,sel){
+  const lw=Math.max(3,W/320),r=Math.max(13,W/75);
+  anns.forEach((a,i)=>{
+    ctx.strokeStyle=a.color;ctx.fillStyle=a.color;ctx.lineWidth=lw;ctx.lineCap=ctx.lineJoin="round";
+    if(a.type=="arrow"){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(a.x2,a.y2);ctx.stroke();
+      const ang=Math.atan2(a.y2-a.y,a.x2-a.x),h=r*1.1;ctx.beginPath();ctx.moveTo(a.x2,a.y2);
+      ctx.lineTo(a.x2-h*Math.cos(ang-.4),a.y2-h*Math.sin(ang-.4));ctx.lineTo(a.x2-h*Math.cos(ang+.4),a.y2-h*Math.sin(ang+.4));ctx.closePath();ctx.fill()}
+    else if(a.type=="rect")ctx.strokeRect(a.x,a.y,a.x2-a.x,a.y2-a.y);
+    else if(a.type=="pen"){ctx.beginPath();a.pts.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke()}
+    const bx=a.type=="arrow"?a.x:a.type=="pen"?a.pts[0][0]:Math.min(a.x,a.x2??a.x),by=a.type=="pen"?a.pts[0][1]:Math.min(a.y,a.y2??a.y);
+    ctx.beginPath();ctx.arc(bx,by,r,0,7);ctx.fillStyle=a.color;ctx.fill();
+    ctx.lineWidth=lw*.7;ctx.strokeStyle=i==sel?"#fff":"#000a";ctx.stroke();
+    ctx.fillStyle="#111";ctx.font=`bold ${r*1.15}px sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(i+1,bx,by+1);
+  });
+}
+function draw(){const e=cur();if(!cv||!e)return;const ctx=cv.getContext("2d");ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(img,0,0);
+  drawAnns(ctx,e.anns,cv.width,selAnn);if(drag)drawAnns(ctx,[drag],cv.width,-1)}
+function bindCanvas(){
+  const e=cur();
+  const pos=ev=>{const r=cv.getBoundingClientRect();return[(ev.clientX-r.left)*cv.width/r.width,(ev.clientY-r.top)*cv.height/r.height]};
+  cv.onpointerdown=ev=>{cv.setPointerCapture(ev.pointerId);const[x,y]=pos(ev);
+    drag=tool=="pen"?{type:"pen",color,pts:[[x,y]],x,y}:{type:tool,color,x,y,x2:x,y2:y,note:""};};
+  cv.onpointermove=ev=>{if(!drag)return;const[x,y]=pos(ev);if(drag.type=="pen")drag.pts.push([x,y]);else{drag.x2=x;drag.y2=y}draw()};
+  cv.onpointerup=ev=>{if(!drag)return;const a=drag;drag=null;
+    const big=Math.hypot(a.x2-a.x,a.y2-a.y)>cv.width/100;
+    if(a.type=="pen"&&a.pts.length<3||(a.type=="arrow"||a.type=="rect")&&!big){a.type="pin"}
+    a.note="";e.anns.push(a);selAnn=e.anns.length-1;save();draw();renderRight(true);renderList()};
+}
+
+/* ---------- 오른쪽: 글 작성 ---------- */
+function renderRight(focusLast){
+  const e=cur(),R=$("#rightBody");if(!e){R.innerHTML="";return}
+  let h="";
+  if(e.type=="image"){
+    h+=`<h3 style="margin-top:0">주석 글 <span class="hint">(번호 = 그림의 번호)</span></h3>`+
+      (e.anns.map((a,i)=>`<div class="ann ${i==selAnn?"sel":""}" data-i="${i}"><div class="h"><span class="badge" style="background:${a.color}">${i+1}</span>
+        <button data-del="${i}">삭제</button></div><textarea data-note="${i}" placeholder="이 부분에서 무엇을 보았나 / 느꼈나">${esc(a.note)}</textarea></div>`).join("")
+      ||`<div class="hint">그림 위를 클릭하면 번호가 생기고 여기에 글칸이 열립니다.</div>`);
+  }else{
+    h+=`<h3 style="margin-top:0">시간별 메모</h3>`+(e.marks.map((m,i)=>`<div class="mark"><button data-seek="${i}">${fmtT(m.t)}</button><input type="text" data-mnote="${i}" value="${esc(m.note)}" placeholder="이 순간에 일어난 일"><button data-mdel="${i}">×</button></div>`).join("")||`<div class="hint">영상을 재생하다 ⏱ 버튼으로 메모를 추가하세요.</div>`);
+  }
+  h+=`<h3>장면 분석</h3>
+    <label>무슨 일이 일어났나 (사실만)</label><textarea data-f="what">${esc(e.what)}</textarea>
+    <label>왜 그렇게 만들었다고 생각하나 / 왜 재미있나·답답한가</label><textarea data-f="why">${esc(e.why)}</textarea>
+    <label>내 게임에 가져올 점 / 피할 점</label><textarea data-f="apply">${esc(e.apply)}</textarea>`;
+  R.innerHTML=h;
+  R.querySelectorAll("[data-note]").forEach(t=>{t.oninput=()=>{e.anns[+t.dataset.note].note=t.value;save()};t.onfocus=()=>{selAnn=+t.dataset.note;draw()}});
+  R.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{e.anns.splice(+b.dataset.del,1);selAnn=-1;save();draw();renderRight();renderList()});
+  R.querySelectorAll("[data-f]").forEach(t=>t.oninput=()=>{e[t.dataset.f]=t.value;save()});
+  R.querySelectorAll("[data-mnote]").forEach(t=>t.oninput=()=>{e.marks[+t.dataset.mnote].note=t.value;save()});
+  R.querySelectorAll("[data-seek]").forEach(b=>b.onclick=()=>{vid.currentTime=e.marks[+b.dataset.seek].t;vid.pause()});
+  R.querySelectorAll("[data-mdel]").forEach(b=>b.onclick=()=>{e.marks.splice(+b.dataset.mdel,1);save();renderRight();renderList()});
+  if(focusLast){const l=e.type=="image"?R.querySelector(`[data-note="${e.anns.length-1}"]`):[...R.querySelectorAll("[data-mnote]")].pop();l&&l.focus()}
+}
+
+/* ---------- 내보내기 ---------- */
+const safe=s=>(s||"무제").replace(/[\\/:*?"<>|#^\[\]]/g,"-").trim().slice(0,60);
+function renderAnnotated(e){return new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;
+  const x=c.getContext("2d");x.drawImage(im,0,0);drawAnns(x,e.anns,c.width,-1);c.toBlob(res,"image/png")};im.src=url(e.blob)})}
+async function buildFiles(){
+  const base=safe((S.game?S.game+" ":"")+S.title+" "+S.date),dir=base+"-자료",files=[];
+  const q=t=>(t||"").trim().replace(/\n/g,"\n  ");
+  let md=`---\ntype: 플레이기록\ngame: ${S.game}\ndate: ${S.date}\nversion: "${S.ver}"\n---\n# ${S.game?S.game+" — ":""}${S.title}\n\n`;
+  md+=`## 총평\n${S.summary||"(미작성)"}\n\n`;
+  if(S.questions.trim())md+=`## 나중에 찾아볼 질문\n${S.questions.trim()}\n\n`;
+  let n=0;
+  for(const e of S.entries){n++;const nn=String(n).padStart(2,"0");
+    md+=`## ${n}. ${e.title||"(제목 없음)"}\n- 분류: ${e.category}${e.feel?` · 느낌: ${e.feel}`:""}\n\n`;
+    if(e.type=="image"){
+      const ab=await renderAnnotated(e),ext=(e.blob.type.split("/")[1]||"png").replace("jpeg","jpg");
+      files.push({name:`${dir}/${nn}-주석.png`,blob:ab});files.push({name:`${dir}/${nn}-원본.${ext}`,blob:e.blob});
+      md+=`![${e.title}](${encodeURI(dir)}/${nn}-주석.png)\n\n`;
+      e.anns.forEach((a,i)=>md+=`${i+1}. ${q(a.note)||"(글 없음)"}\n`);md+="\n";
+    }else{
+      const ext=(e.blob.type.split("/")[1]||"webm").split(";")[0];files.push({name:`${dir}/${nn}-영상.${ext}`,blob:e.blob});
+      md+=`[영상 파일](${encodeURI(dir)}/${nn}-영상.${ext})\n\n`;e.marks.forEach(m=>md+=`- \`${fmtT(m.t)}\` ${q(m.note)||"(글 없음)"}\n`);md+="\n";
+    }
+    if(e.what.trim())md+=`**무슨 일이 일어났나**\n${e.what.trim()}\n\n`;
+    if(e.why.trim())md+=`**왜 (설계 의도·재미/답답함의 이유)**\n${e.why.trim()}\n\n`;
+    if(e.apply.trim())md+=`**내 게임에 가져올 점 / 피할 점**\n${e.apply.trim()}\n\n`;
+  }
+  files.unshift({name:base+".md",blob:new Blob([md],{type:"text/markdown"})});
+  return files;
+}
+$("#exportBtn").onclick=async()=>{
+  const files=await buildFiles();
+  if(window.showDirectoryPicker){
+    try{const d=await showDirectoryPicker({mode:"readwrite"});
+      for(const f of files){let h=d;const parts=f.name.split("/");for(const p of parts.slice(0,-1))h=await h.getDirectoryHandle(p,{create:true});
+        const w=await(await h.getFileHandle(parts.at(-1),{create:true})).createWritable();await w.write(f.blob);await w.close()}
+      toast(`저장 완료: ${files.length}개 파일 (${d.name} 폴더)`);return}catch(err){if(err.name=="AbortError")return;console.warn(err)}
+  }
+  const z=await makeZip(files);const a=document.createElement("a");a.href=URL.createObjectURL(z);a.download=safe(S.title)+".zip";a.click();toast("zip으로 내려받았습니다. 보관소에 풀어 넣으세요.")};
+
+/* 무압축 zip (외부 라이브러리 없음) */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=~0;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return~c>>>0};
+async function makeZip(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const f of files){const nm=enc.encode(f.name),data=new Uint8Array(await f.blob.arrayBuffer()),crc=crc32(data);
+    const lh=new DataView(new ArrayBuffer(30));lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint32(14,crc,true);lh.setUint32(18,data.length,true);lh.setUint32(22,data.length,true);lh.setUint16(26,nm.length,true);
+    parts.push(lh.buffer,nm,data);
+    const ch=new DataView(new ArrayBuffer(46));ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint32(16,crc,true);ch.setUint32(20,data.length,true);ch.setUint32(24,data.length,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+    cen.push(ch.buffer,nm);off+=30+nm.length+data.length}
+  const csz=cen.reduce((s,b)=>s+(b.byteLength??b.length),0),end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,csz,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...cen,end.buffer],{type:"application/zip"})}
+
+/* ---------- 시작 ---------- */
+(async()=>{db=await openDB();sessions=(await dbAll()).sort((a,b)=>b.updated-a.updated);
+  if(!sessions.length){const s=newSession();sessions.push(s);await dbPut(s)}
+  loadSession(sessions[0])})();
+</script>
+</body>
+</html>
